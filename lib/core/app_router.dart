@@ -5,6 +5,8 @@ import '../features/intro/intro_screen.dart';
 import '../features/tutorial/tutorial_screen.dart';
 import '../features/main/main_screen.dart';
 import '../features/help/help_screen.dart';
+import '../features/vault/vault_main_screen.dart';
+import '../features/vault/vault_help_screen.dart';
 
 abstract final class AppRoutes {
   static const String splash   = '/';
@@ -12,6 +14,8 @@ abstract final class AppRoutes {
   static const String tutorial = '/tutorial';
   static const String main     = '/main';
   static const String help     = '/help';
+  static const String vault    = '/vault';
+  static const String vaultHelp = '/vault/help';
 }
 
 abstract final class AppRouter {
@@ -39,6 +43,8 @@ abstract final class AppRouter {
       AppRoutes.tutorial => _slide(const TutorialScreen(), fromRight: true),
       AppRoutes.main     => _fade(const MainScreen()),
       AppRoutes.help     => _slide(const HelpScreen(), fromRight: true),
+      AppRoutes.vault    => _slide(const VaultMainScreen(), fromRight: true),
+      AppRoutes.vaultHelp => _slide(const VaultHelpScreen(), fromRight: true),
       _                  => _fade(const MainScreen()),
     };
   }

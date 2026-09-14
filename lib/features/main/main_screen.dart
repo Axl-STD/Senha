@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../core/app_router.dart';
 import '../../core/app_theme.dart';
 import '../../core/crypto_engine.dart';
+import '../../core/vault_models.dart';
 import '../../shared/widgets.dart';
 import '../../shared/site_field.dart';
 import '../../shared/layout.dart';
@@ -22,6 +23,18 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   late final AnimationController _generateCtrl;
   late final AnimationController _resultCtrl;
   Timer? _clipboardSnackTimer;
+
+  // Widget estático (no depende del estado del controller): se construye
+  // una sola vez para evitar que Lottie se re-decodifique/re-anime en cada
+  // rebuild disparado por cada tecla presionada en los campos de texto.
+  late final Widget _idleAnimation = RepaintBoundary(
+    child: Lottie.asset(
+      'assets/animations/main_idle.json',
+      width: 90, height: 90,
+      errorBuilder: (_, __, ___) =>
+          const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 56),
+    ),
+  );
 
   @override
   void initState() {
@@ -100,14 +113,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
               // Lottie animation — untouched
               KfEntrance(
                 delay: const Duration(milliseconds: 80), dy: 30,
-                child: Center(
-                  child: Lottie.asset(
-                    'assets/animations/main_idle.json',
-                    width: 90, height: 90,
-                    errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 56),
-                  ),
-                ),
+                child: Center(child: _idleAnimation),
               ),
 
               const SizedBox(height: 12),
@@ -134,8 +140,13 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(
-                              width: 200,
+                            // flex:1 de 2 (mitad del ancho) en vez de un
+                            // SizedBox(width: 200) fijo: se adapta tanto a
+                            // pantallas muy angostas (antes podía forzar
+                            // overflow) como a tablets/desktop (antes
+                            // quedaba desproporcionadamente pequeño).
+                            Expanded(
+                              flex: 1,
                               child: KfTextField(
                                 label:            'main.extension_pin'.tr(),
                                 hint:             'main.pin_hint'.tr(),
@@ -148,6 +159,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                                 onChanged:        (_) => setState(() {}),
                               ),
                             ),
+                            const Expanded(flex: 1, child: SizedBox.shrink()),
                           ],
                         ),
                       ]),
@@ -284,6 +296,12 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
       ]),
       actions: [
         IconButton(
+          icon:    const Icon(Icons.enhanced_encryption_outlined, size: 20),
+          color:   AppTheme.inkMid,
+          tooltip: 'vault.tooltip'.tr(),
+          onPressed: _openVault,
+        ),
+        IconButton(
           icon:    const Icon(Icons.language_rounded, size: 20),
           color:   AppTheme.inkMid,
           tooltip: 'main.language_tooltip'.tr(),
@@ -389,6 +407,19 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     OutputProfile.complex    => 'COMPLEJO · 32',
     OutputProfile.legacy     => 'LEGACY · 8',
   };
+
+  /// Abre Vault (bienvenida o lista, según corresponda) y, si el usuario
+  /// elige "usar" un contexto guardado, rellena site/email/versión — el
+  /// witness/PIN se recalculan solos porque `MainController` ya escucha
+  /// estos controllers (`_onContextChanged`).
+  Future<void> _openVault() async {
+    final result = await Navigator.of(context).pushNamed(AppRoutes.vault);
+    if (result is VaultContext && mounted) {
+      _ctrl.siteCtrl.text    = result.site;
+      _ctrl.emailCtrl.text   = result.email;
+      _ctrl.versionCtrl.text = result.version.toString();
+    }
+  }
 
   void _showLanguageSheet() {
     showModalBottomSheet(

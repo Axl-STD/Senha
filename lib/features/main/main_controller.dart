@@ -28,7 +28,7 @@ class MainController extends ChangeNotifier {
   GenerationState state         = GenerationState.idle;
   bool outputVisible            = false;
   bool showCopiedFeedback       = false;
-  String witnessId              = '[----]';
+  String witnessId              = '[------]';
   String? errorMessage;
 
   Timer? _clipboardTimer;
@@ -213,7 +213,7 @@ class MainController extends ChangeNotifier {
     outputCtrl.clear();
     outputVisible = false;
     state         = GenerationState.idle;
-    witnessId     = '[----]';
+    witnessId     = '[------]';
     errorMessage  = null;
     _clipboardTimer?.cancel();
     notifyListeners();

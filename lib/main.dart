@@ -21,13 +21,26 @@ void main() async {
     );
   }
 
-  // Screenshot + screen recording protection — Android & iOS
-  try {
-    await ScreenSecure.init(
-      screenshotBlock:   true,
-      screenRecordBlock: true,
-    );
-  } catch (_) {}
+  // Screenshot + screen recording protection — solo soportado en Android/iOS.
+  // En web/desktop el plugin no tiene implementación nativa: evitamos
+  // llamarlo ahí (sería una operación garantizada a fallar) y, en las
+  // plataformas donde sí aplica, registramos el error en modo debug en vez
+  // de silenciarlo por completo, para poder detectar regresiones reales.
+  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+    try {
+      await ScreenSecure.init(
+        screenshotBlock:   true,
+        screenRecordBlock: true,
+      );
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ScreenSecure.init falló: $e');
+        debugPrintStack(stackTrace: st);
+      }
+      // No es crítico para el funcionamiento de la app: continuamos sin
+      // bloqueo de capturas en vez de impedir el arranque.
+    }
+  }
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

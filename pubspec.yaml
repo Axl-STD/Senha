@@ -21,6 +21,8 @@ dependencies:
   screen_secure: ^1.0.3
   shared_preferences: ^2.3.0
   easy_localization: ^3.0.7
+  share_plus: ^10.1.4
+  file_picker: ^8.1.4
 
 dev_dependencies:
   flutter_test:

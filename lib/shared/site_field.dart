@@ -91,26 +91,7 @@ class _KfSiteFieldState extends State<KfSiteField> {
   void _openBrowser() {
     widget.focusNode.unfocus();
     _hideSuggestions();
-    showModalBottomSheet(
-      context:            context,
-      backgroundColor:    AppTheme.inkSurface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: MediaQuery.viewInsetsOf(ctx),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.5,
-          child: _SiteBrowserSheet(
-            onSelect: (site) {
-              Navigator.pop(context);
-              _selectSite(site);
-            },
-          ),
-        ),
-      ),
-    );
+    showSiteBrowserSheet(context, onSelect: _selectSite);
   }
 
   @override
@@ -183,6 +164,33 @@ class _KfSiteFieldState extends State<KfSiteField> {
       ),
     );
   }
+}
+
+// ─── Bottom sheet de sitios — reutilizable fuera de KfSiteField ────────────
+/// Usado por `KfSiteField` (botón de idioma/mundo junto al campo "sitio") y
+/// por el botón "filtrar" de Vault (mismo patrón visual, mismo buscador de
+/// sitios conocidos, distinto propósito al seleccionar).
+void showSiteBrowserSheet(BuildContext context, {required ValueChanged<String> onSelect}) {
+  showModalBottomSheet(
+    context:            context,
+    backgroundColor:    AppTheme.inkSurface,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => Padding(
+      padding: MediaQuery.viewInsetsOf(ctx),
+      child: SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.5,
+        child: _SiteBrowserSheet(
+          onSelect: (site) {
+            Navigator.pop(ctx);
+            onSelect(site);
+          },
+        ),
+      ),
+    ),
+  );
 }
 
 // ─── Autocomplete overlay ─────────────────────────────────────────────────────

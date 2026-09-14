@@ -60,11 +60,10 @@ final class CryptoEngine {
     final normalizedSite  = site.trim().toLowerCase();
     final normalizedEmail = email.trim().toLowerCase();
 
-    // Secret = master + pin concatenation
-    final secretStr = '$masterPassword$pin';
-
-    // Salt = site + email + version concatenation
-    final saltStr = '$normalizedSite$normalizedEmail|v$version';
+    // Secret y salt con separación por longitud para evitar colisiones de
+    // concatenación (ej: master="ab"+pin="c" vs master="a"+pin="bc").
+    final secretStr = _encodeFields([masterPassword, pin]);
+    final saltStr    = _encodeFields([normalizedSite, normalizedEmail, 'v$version']);
 
     // Run PBKDF2 on a background isolate (cryptography lib handles this)
     final rawHash = await _pbkdf2(
@@ -91,12 +90,30 @@ final class CryptoEngine {
   /// Computes only the witness ID (fast, no heavy KDF).
   /// Used to update the UI reactively as the user types site/email.
   static Future<String> computeWitnessId(String site, String email, [int version = 1]) async {
-    final saltStr = '${site.trim().toLowerCase()}${email.trim().toLowerCase()}|v$version';
-    if (saltStr.isEmpty) return '[----]';
+    final normalizedSite  = site.trim().toLowerCase();
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedSite.isEmpty && normalizedEmail.isEmpty) return '[------]';
+    final saltStr = _encodeFields([normalizedSite, normalizedEmail, 'v$version']);
     return _computeWitnessId(saltStr);
   }
 
   // ─── Private helpers ─────────────────────────────────────────────────────
+
+  /// Codifica una lista de campos con prefijo de longitud (uint32 + '|') para
+  /// que la concatenación resultante sea inyectiva: dos listas de campos
+  /// distintas nunca producen la misma cadena codificada, incluso si algún
+  /// campo contiene el separador. Esto evita colisiones tipo
+  /// ("ab","c") == ("a","bc") en el secreto o en la sal.
+  static String _encodeFields(List<String> fields) {
+    final buf = StringBuffer();
+    for (final f in fields) {
+      buf.write(f.length);
+      buf.write('|');
+      buf.write(f);
+      buf.write(';');
+    }
+    return buf.toString();
+  }
 
   static Future<Uint8List> _pbkdf2({
     required String secret,
@@ -117,11 +134,15 @@ final class CryptoEngine {
   }
 
   static Future<String> _computeWitnessId(String saltStr) async {
-    if (saltStr.isEmpty) return '[----]';
+    if (saltStr.isEmpty) return '[------]';
 
     final sha256    = Sha256();
     final hash      = await sha256.hash(utf8.encode(saltStr));
-    final hexBytes  = hash.bytes.take(2).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    // 3 bytes (24 bits, ~16.7M valores) en lugar de 2 (16 bits, 65536
+    // valores) para reducir drásticamente la probabilidad de colisión
+    // entre sitios/emails distintos (paradoja del cumpleaños: con 2 bytes
+    // ya hay >50% de choque a partir de ~300 combinaciones).
+    final hexBytes  = hash.bytes.take(3).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
     return '[${hexBytes.toUpperCase()}]';
   }
