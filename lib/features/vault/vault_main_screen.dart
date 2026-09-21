@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../core/app_router.dart';
 import '../../core/app_theme.dart';
@@ -25,6 +26,18 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
   // null mientras se resuelve el flag; true/false una vez conocido. Esto
   // evita un parpadeo mostrando la lista y luego la bienvenida.
   bool? _showWelcome;
+
+  // Widget estático (no depende del estado de búsqueda/filtro): se
+  // construye una sola vez para que Lottie no se re-decodifique/re-anime
+  // en cada rebuild disparado por cada tecla del buscador — mismo criterio
+  // aplicado antes en MainScreen con `_idleAnimation`.
+  late final Widget _idleAnimation = Lottie.asset(
+    'assets/animations/vault_idle.json',
+    width: 90, height: 90,
+    errorBuilder: (_, __, ___) => const Icon(
+      Icons.enhanced_encryption_rounded, color: AppTheme.accentAmber, size: 56,
+    ),
+  );
 
   @override
   void initState() {
@@ -115,31 +128,51 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
     final items = _ctrl.items;
     return Scaffold(
       backgroundColor: AppTheme.scaffoldDark,
-      // AppBar real (no un Row dentro del body) para que la altura,
-      // tipografía y espaciados sean exactamente los mismos que en
-      // MainScreen — antes esto vivía como un Row propio dentro del body,
-      // lo que lo hacía verse más grande y desalineado con el resto de la
-      // app.
       appBar: AppBar(
         backgroundColor: AppTheme.scaffoldDark,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: Row(children: [
-          const Icon(Icons.enhanced_encryption_rounded, color: AppTheme.accentAmber, size: 20),
-          const SizedBox(width: 8),
-          Text('vault.title'.tr(),
+        toolbarHeight: 64, // headroom para los íconos de marca 40x40
+        title: Row(
+          children: [
+            Image.asset(
+              'assets/icons/vault.png',
+              width: 40,
+              height: 40,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.enhanced_encryption_rounded,
+                color: AppTheme.accentAmber,
+                size: 40,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'vault.title'.tr(),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppTheme.accentAmber, fontSize: 20)),
-        ]),
+                    color: AppTheme.accentAmber,
+                    fontSize: 20,
+                  ),
+            ),
+          ],
+        ),
         actions: [
-          // Simétrico al botón de Vault en Senha: mismo ícono (llave),
-          // pero aquí hace el camino inverso, de vuelta a Senha.
           IconButton(
-            icon:    const Icon(Icons.key_rounded, size: 20),
-            color:   AppTheme.inkMid,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            icon: Image.asset(
+              'assets/icons/senha.png',
+              width: 32,
+              height: 32,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.key_rounded,
+                color: AppTheme.accentAmber,
+                size: 24,
+              ),
+            ),
             tooltip: 'vault.back_to_senha'.tr(),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
+          const SizedBox(width: 8),
           PopupMenuButton<_VaultMenuAction>(
             tooltip: '',
             icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppTheme.inkMid),
@@ -165,8 +198,8 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
             ],
           ),
           IconButton(
-            icon:    const Icon(Icons.info_outline_rounded, size: 20),
-            color:   AppTheme.inkMid,
+            icon: const Icon(Icons.info_outline_rounded, size: 20),
+            color: AppTheme.inkMid,
             tooltip: 'vault.help_tooltip'.tr(),
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.vaultHelp),
           ),
@@ -182,12 +215,7 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
               children: [
                 KfEntrance(
                   delay: const Duration(milliseconds: 80), dy: 20,
-                  child: const Center(
-                    // Icono estático de reemplazo — mismo criterio que en
-                    // VaultWelcomeScreen, pendiente el asset Lottie.
-                    child: Icon(Icons.enhanced_encryption_rounded,
-                        color: AppTheme.accentAmber, size: 56),
-                  ),
+                  child: Center(child: _idleAnimation),
                 ),
                 const SizedBox(height: 16),
                 KfEntrance(
@@ -323,7 +351,7 @@ class _VaultTile extends StatelessWidget {
                         color: AppTheme.scaffoldLight, fontSize: 14, fontWeight: FontWeight.w600,
                       )),
                   const SizedBox(height: 2),
-                  Text('${context_.site} · ${context_.email}',
+                  Text('${context_.site} ·${context_.email}',
                       style: const TextStyle(
                         color: AppTheme.inkMid, fontSize: 11, fontFamily: AppTheme.fontMono,
                       ),

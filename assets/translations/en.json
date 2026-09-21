@@ -22,7 +22,7 @@
     "copied": "Copied",
     "show": "Show",
     "hide": "Hide",
-    "clipboard_clear": "Clipboard cleared automatically",
+    "clipboard_clear": "Remember to always clear the clipboard after use",
     "profile_complex": "Complex",
     "profile_standard": "Standard",
     "profile_legacy": "Legacy",
@@ -33,7 +33,7 @@
     "pin_hint": "Minimum 4 digits",
     "credentials": "Credentials",
     "context": "Context",
-    "clipboard_timer": "Clipboard clears in 30s",
+    "clipboard_timer": "Remember to always clear the clipboard after use",
     "site_hint": "google, github, netflix...",
     "site_no_url": "No .com, http or www — just the name",
     "site_search_hint": "Search site...",
@@ -53,7 +53,7 @@
     "section_profiles": "Output Profiles",
     "body_profiles": "• Standard (20 chars): Main.\n• Complex (32 chars): Maximum entropy.\n• Legacy (8 chars): Alphanumeric only.",
     "section_security": "Security",
-    "body_security": "• Nothing is saved.\n• Clipboard clears after 30 seconds.\n• Screenshots are blocked on Android.",
+    "body_security": "• Nothing is saved.\n• Remember to always clear the clipboard after use.\n• Screenshots are blocked on Android.",
     "formula_title": "THE FORMULA",
     "formula_hash": "HASH",
     "formula_hash_value": "PBKDF2-HMAC-SHA256",
@@ -106,6 +106,6 @@
     "help_sync_body": "Tapping \"Use\" on a saved context takes you back to Senha with the site, username and version already filled in. The master password and PIN are never saved or shared — you still type those yourself.",
     "help_export_title": "Export & import",
     "help_export_body": "You can export your contexts as a .json file to back them up or move them to another device, and import them back whenever you need to.",
-    "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on."
+    "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on. If you decide to use it, I recommend using your device's app lock manager."
   }
 }

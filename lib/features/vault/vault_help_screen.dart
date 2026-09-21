@@ -34,9 +34,10 @@ class VaultHelpScreen extends StatelessWidget {
             children: [
               KfEntrance(
                 delay: const Duration(milliseconds: 80), dy: 40,
-                child: const Center(
-                  child: Icon(Icons.enhanced_encryption_rounded,
-                      color: AppTheme.accentAmber, size: 48),
+                child: Center(
+                  child: Image.asset('assets/icons/vault.png', width: 48, height: 48,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.enhanced_encryption_rounded, color: AppTheme.accentAmber, size: 48)),
                 ),
               ),
               const SizedBox(height: 20),

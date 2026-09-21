@@ -31,9 +31,6 @@ class HelpScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               KfEntrance(delay: const Duration(milliseconds: 80), dy: 50,
-                child: _FormulaCard()),
-              const SizedBox(height: 20),
-              KfEntrance(delay: const Duration(milliseconds: 180), dy: 50,
                 child: _HelpSection(
                   icon: Icons.auto_awesome_rounded, iconColor: AppTheme.accentAmber,
                   title: 'help.section_how'.tr(), body: 'help.body_how'.tr())),
@@ -78,75 +75,6 @@ class HelpScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _FormulaCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.inkDeep,
-        borderRadius: BorderRadius.circular(14),
-        border: const Border.fromBorderSide(BorderSide(color: AppTheme.accentAmber, width: 1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('help.formula_title'.tr(), style: const TextStyle(
-            fontFamily: AppTheme.fontMono, fontSize: 10,
-            letterSpacing: 2.5, color: AppTheme.accentAmber)),
-          const SizedBox(height: 16),
-          _Row('help.formula_hash'.tr(),        'help.formula_hash_value'.tr()),
-          const SizedBox(height: 8),
-          _Row('help.formula_secret'.tr(),     'help.formula_secret_value'.tr()),
-          const SizedBox(height: 8),
-          _Row('help.formula_salt'.tr(),         'help.formula_salt_value'.tr()),
-          const SizedBox(height: 8),
-          _Row('help.formula_iterations'.tr(), 'help.formula_iterations_value'.tr()),
-          const SizedBox(height: 8),
-          _Row('help.formula_output'.tr(),      'help.formula_output_value'.tr()),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppTheme.accentGreen.withAlpha(20),
-              borderRadius: BorderRadius.circular(6),
-              border: const Border.fromBorderSide(BorderSide(color: AppTheme.accentGreen)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.lock_outline_rounded, size: 14, color: AppTheme.accentGreen),
-                const SizedBox(width: 8),
-                Text('help.formula_badge'.tr(), style: const TextStyle(
-                  fontFamily: AppTheme.fontMono, fontSize: 9,
-                  letterSpacing: 1.5, color: AppTheme.accentGreen)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) {
-    return Row(children: [
-      SizedBox(width: 110, child: Text(label, style: const TextStyle(
-        fontFamily: AppTheme.fontMono, fontSize: 11,
-        letterSpacing: 0.8, color: AppTheme.inkMid))),
-      const Text('→ ', style: TextStyle(color: AppTheme.accentAmber,
-          fontFamily: AppTheme.fontMono, fontSize: 12)),
-      Expanded(child: Text(value, style: const TextStyle(
-        fontFamily: AppTheme.fontMono, fontSize: 12,
-        letterSpacing: 0.5, color: AppTheme.scaffoldLight))),
-    ]);
   }
 }
 

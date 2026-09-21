@@ -68,6 +68,7 @@ flutter:
 
   assets:
     - assets/animations/
+    - assets/icons/
     - assets/videos/
     - assets/translations/
 

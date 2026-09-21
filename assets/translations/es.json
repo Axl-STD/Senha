@@ -22,7 +22,7 @@
     "copied": "Copiado",
     "show": "Mostrar",
     "hide": "Ocultar",
-    "clipboard_clear": "Portapapeles limpiado automáticamente",
+    "clipboard_clear": "Recuerda siempre limpiar el portapapeles después de usarlo",
     "profile_complex": "Complejo",
     "profile_standard": "Estándar",
     "profile_legacy": "Legacy",
@@ -33,7 +33,7 @@
     "pin_hint": "Mínimo 4 dígitos",
     "credentials": "Credenciales",
     "context": "Contexto",
-    "clipboard_timer": "Portapapeles se limpia en 30s",
+    "clipboard_timer": "Recuerda siempre limpiar el portapapeles después de usarlo",
     "site_hint": "google, github, netflix...",
     "site_no_url": "Sin .com, http ni www — solo el nombre",
     "site_search_hint": "Buscar sitio...",
@@ -52,7 +52,7 @@
     "section_profiles": "Perfiles de Salida",
     "body_profiles": "• Estándar (20 chars): Principal.\n• Complejo (32 chars): Máxima entropía.\n• Legacy (8 chars): Solo alfanumérico.",
     "section_security": "Seguridad",
-    "body_security": "• Nada se guarda.\n• El portapapeles se limpia a los 30 segundos.\n• Las capturas están bloqueadas en Android.",
+    "body_security": "• Nada se guarda.\n• Recuerda siempre limpiar el portapapeles después de usarlo.\n• Las capturas están bloqueadas en Android.",
     "formula_title": "LA FÓRMULA",
     "formula_hash": "HASH",
     "formula_hash_value": "PBKDF2-HMAC-SHA256",
@@ -105,6 +105,6 @@
     "help_sync_body": "Al pulsar \"Usar\" en un contexto guardado, Vault te devuelve a Senha con el sitio, usuario y versión ya rellenados. La contraseña maestra y el PIN nunca se guardan ni se comparten — sigues escribiéndolos tú.",
     "help_export_title": "Exportar e importar",
     "help_export_body": "Puedes exportar tus contextos como un archivo .json para respaldarlos o llevarlos a otro dispositivo, e importarlos de vuelta cuando lo necesites.",
-    "help_optional_note": "Recuerda: Vault es completamente opcional. Puedes usar Senha sin activarlo nunca."
+    "help_optional_note": "Recuerda: Vault es completamente opcional. Puedes usar Senha sin activarlo nunca. Si decides usarlo, te recomiendo usar el gestor para bloqueo de aplicaciones de tu dispositivo."
   }
 }

@@ -89,9 +89,10 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
     _emailCtrl   = TextEditingController(text: e?.email ?? '');
     _versionCtrl = TextEditingController(text: (e?.version ?? 1).toString());
     _nameCtrl    = TextEditingController(text: e?.name ?? '');
-    _siteCtrl.addListener(_scheduleWitnessUpdate);
-    _emailCtrl.addListener(_scheduleWitnessUpdate);
-    _versionCtrl.addListener(_scheduleWitnessUpdate);
+    _siteCtrl.addListener(_onFieldChanged);
+    _emailCtrl.addListener(_onFieldChanged);
+    _versionCtrl.addListener(_onFieldChanged);
+    _nameCtrl.addListener(_onFieldChanged);
     _updateWitness();
   }
 
@@ -106,6 +107,24 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
     _emailFocus.dispose();
     _versionFocus.dispose();
     super.dispose();
+  }
+
+  /// Se dispara con CADA tecla en cualquier campo (site/email/version/
+  /// nombre): actualiza el estado del botón "Guardar" inmediatamente vía
+  /// `setState`, y además programa (debounced) el recálculo del witness
+  /// ID, que sí conviene esperar 300ms para no golpear PBKDF2/SHA-256 en
+  /// cada pulsación.
+  ///
+  /// Antes solo site/email/version tenían listener, y ese listener recién
+  /// llamaba `setState` 300ms después (dentro de `_updateWitness`, tras el
+  /// debounce). El campo "nombre" no tenía listener en absoluto. Resultado:
+  /// si el usuario llenaba site+email y escribía el nombre al final, el
+  /// botón "Guardar" quedaba visualmente deshabilitado hasta que se tocaba
+  /// de nuevo site/email/versión (lo que disparaba el único rebuild
+  /// existente) — exactamente el bug reportado.
+  void _onFieldChanged() {
+    setState(() {}); // _canSave se re-evalúa en cada build
+    _scheduleWitnessUpdate();
   }
 
   void _scheduleWitnessUpdate() {
