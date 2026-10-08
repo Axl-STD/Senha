@@ -10,6 +10,11 @@ const double kContentMaxWidth = 480.0;
 const double kContentMinWidth = 300.0;
 const double kContentPadding  = 20.0;
 
+/// Alto aproximado del contenido de Senha (sin contraseña generada).
+/// Vault lo usa como alto mínimo de su bloque para que, en ventanas altas,
+/// ambas pantallas se centren igual y su encabezado quede a la misma altura.
+const double kPageReferenceHeight = 694.0;
+
 /// Envuelve cualquier pantalla con ancho máximo centrado y un piso de ancho.
 /// - Entre [kContentMinWidth] y [kContentMaxWidth]: el contenido se adapta.
 /// - Por debajo del mínimo: se mantiene el mínimo y el sobrante se recorta

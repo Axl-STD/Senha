@@ -43,7 +43,7 @@ abstract final class AppRouter {
       AppRoutes.tutorial => _slide(const TutorialScreen(), fromRight: true),
       AppRoutes.main     => _fade(const MainScreen()),
       AppRoutes.help     => _slide(const HelpScreen(), fromRight: true),
-      AppRoutes.vault    => _slide(const VaultMainScreen(), fromRight: true),
+      AppRoutes.vault    => _vault(const VaultMainScreen()),
       AppRoutes.vaultHelp => _slide(const VaultHelpScreen(), fromRight: true),
       _                  => _fade(const MainScreen()),
     };
@@ -60,6 +60,42 @@ abstract final class AppRouter {
         return FadeTransition(
           opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
           child: child,
+        );
+      },
+    );
+  }
+
+  /// Transición Senha <-> Vault: da la ilusión de una sola ventana.
+  /// Ida (300 ms): Senha se desvanece hacia negro; al terminar, los
+  /// elementos de Vault entran con sus propios `KfEntrance`.
+  /// Vuelta (650 ms): primero el contenido de Vault se desvanece (~300 ms),
+  /// luego el fondo negro se disuelve y Senha vuelve a animar su entrada.
+  static PageRouteBuilder<void> _vault(Widget child) {
+    double iv(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+    return PageRouteBuilder(
+      pageBuilder: (_, __, ___) => child,
+      transitionDuration: const Duration(milliseconds: 300),
+      reverseTransitionDuration: const Duration(milliseconds: 650),
+      transitionsBuilder: (_, animation, __, child) {
+        return AnimatedBuilder(
+          animation: animation,
+          builder: (_, __) {
+            final t = animation.value;
+            final double cover, content;
+            if (animation.status == AnimationStatus.reverse) {
+              cover   = Curves.easeIn.transform(iv(t, 0.0, 0.54));
+              content = Curves.easeIn.transform(iv(t, 0.54, 1.0));
+            } else {
+              cover = content = Curves.easeOut.transform(t);
+            }
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(opacity: cover, child: const ColoredBox(color: Colors.black)),
+                Opacity(opacity: content, child: child),
+              ],
+            );
+          },
         );
       },
     );

@@ -24,6 +24,9 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   late final AnimationController _resultCtrl;
   Timer? _clipboardSnackTimer;
 
+  // Se incrementa al volver de Vault para que Senha re-anime su entrada.
+  int _entranceEpoch = 0;
+
   // Widget estático (no depende del estado del controller): se construye
   // una sola vez para evitar que Lottie se re-decodifique/re-anime en cada
   // rebuild disparado por cada tecla presionada en los campos de texto.
@@ -101,7 +104,9 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldDark,
       appBar: _buildAppBar(),
-      body: GestureDetector(
+      body: KeyedSubtree(
+        key: ValueKey(_entranceEpoch),
+        child: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: KfConstrainedPage(
           child: SingleChildScrollView(
@@ -278,17 +283,18 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           ),
         ),
         ),
-      ),
+      )),
     );
   }
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
+      key: ValueKey('bar$_entranceEpoch'),
       toolbarHeight: 64, // headroom para el ícono de marca 40x40
       backgroundColor: AppTheme.scaffoldDark,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      title: Row(children: [
+      title: KfEntrance(dy: 12, child: Row(children: [
         Image.asset('assets/icons/senha.png', width: 40, height: 40,
             errorBuilder: (_, __, ___) =>
                 const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 40)),
@@ -296,27 +302,27 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
         Text('main.app_title'.tr(),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: AppTheme.accentAmber, fontSize: 20)),
-      ]),
+      ])),
       actions: [
-        IconButton(
+        KfEntrance(delay: const Duration(milliseconds: 60), dy: 12, child: IconButton(
           icon:    Image.asset('assets/icons/vault.png', width: 40, height: 40,
               errorBuilder: (_, __, ___) =>
                   const Icon(Icons.enhanced_encryption_outlined, size: 40)),
           tooltip: 'vault.tooltip'.tr(),
           onPressed: _openVault,
-        ),
-        IconButton(
+        )),
+        KfEntrance(delay: const Duration(milliseconds: 120), dy: 12, child: IconButton(
           icon:    const Icon(Icons.language_rounded, size: 20),
           color:   AppTheme.inkMid,
           tooltip: 'main.language_tooltip'.tr(),
           onPressed: _showLanguageSheet,
-        ),
-        IconButton(
+        )),
+        KfEntrance(delay: const Duration(milliseconds: 180), dy: 12, child: IconButton(
           icon:    const Icon(Icons.info_outline_rounded, size: 20),
           color:   AppTheme.inkMid,
           tooltip: 'main.help_tooltip'.tr(),
           onPressed: () => Navigator.of(context).pushNamed(AppRoutes.help),
-        ),
+        )),
         const SizedBox(width: 4),
       ],
     );
@@ -424,11 +430,16 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   /// estos controllers (`_onContextChanged`).
   Future<void> _openVault() async {
     final result = await Navigator.of(context).pushNamed(AppRoutes.vault);
-    if (result is VaultContext && mounted) {
+    if (!mounted) return;
+    if (result is VaultContext) {
       _ctrl.siteCtrl.text    = result.site;
       _ctrl.emailCtrl.text   = result.email;
       _ctrl.versionCtrl.text = result.version.toString();
     }
+    // El future termina al INICIAR el pop: Vault tarda ~300 ms en
+    // desvanecerse; después Senha vuelve a animar su entrada.
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (mounted) setState(() => _entranceEpoch++);
   }
 
   void _showLanguageSheet() {

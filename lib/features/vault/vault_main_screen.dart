@@ -13,6 +13,10 @@ import 'vault_controller.dart';
 import 'vault_context_sheet.dart';
 import 'vault_welcome_screen.dart';
 
+/// Alto aproximado del contenido de Senha (sin contraseña generada); sirve de
+/// alto mínimo para que Vault se centre igual que Senha en ventanas altas.
+const double _kReferenceHeight = 694.0;
+
 class VaultMainScreen extends StatefulWidget {
   const VaultMainScreen({super.key});
   @override
@@ -136,7 +140,8 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         toolbarHeight: 64, // headroom para los íconos de marca 40x40
-        title: Row(
+        titleSpacing: 0,   // menos espacio entre la flecha y el logo
+        title: KfEntrance(dy: 12, child: Row(
           children: [
             Image.asset(
               'assets/icons/vault.png',
@@ -157,9 +162,9 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
                   ),
             ),
           ],
-        ),
+        )),
         actions: [
-          IconButton(
+          KfEntrance(delay: const Duration(milliseconds: 60), dy: 12, child: IconButton(
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
             icon: Image.asset(
@@ -174,9 +179,9 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
             ),
             tooltip: 'vault.back_to_senha'.tr(),
             onPressed: () => Navigator.of(context).maybePop(),
-          ),
+          )),
           const SizedBox(width: 8),
-          PopupMenuButton<_VaultMenuAction>(
+          KfEntrance(delay: const Duration(milliseconds: 120), dy: 12, child: PopupMenuButton<_VaultMenuAction>(
             tooltip: '',
             icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppTheme.inkMid),
             color: AppTheme.inkSurface,
@@ -199,28 +204,33 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
                 ]),
               ),
             ],
-          ),
-          IconButton(
+          )),
+          KfEntrance(delay: const Duration(milliseconds: 180), dy: 12, child: IconButton(
             icon: const Icon(Icons.info_outline_rounded, size: 20),
             color: AppTheme.inkMid,
             tooltip: 'vault.help_tooltip'.tr(),
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.vaultHelp),
-          ),
+          )),
           const SizedBox(width: 4),
         ],
       ),
+      // Misma estructura que MainScreen (scroll con padding 12, sin
+      // SafeArea) para que ambas pantallas se distribuyan igual. El alto
+      // mínimo hace que en ventanas altas Vault se centre como Senha.
       body: KfConstrainedPage(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kContentPadding, vertical: 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: kContentPadding, vertical: 12),
+          physics: const BouncingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _kReferenceHeight - 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 KfEntrance(
-                  delay: const Duration(milliseconds: 80), dy: 20,
+                  delay: const Duration(milliseconds: 80), dy: 30,
                   child: Center(child: _idleAnimation),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 KfEntrance(
                   delay: const Duration(milliseconds: 140), dy: 24,
                   child: Row(
@@ -282,43 +292,48 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Expanded(
-                  child: _ctrl.state == VaultLoadState.loading
-                      ? const Center(
-                          child: CircularProgressIndicator(color: AppTheme.accentAmber),
-                        )
-                      : items.isEmpty
-                          ? Center(
-                              child: Text(
-                                _ctrl.isEmpty
-                                    ? 'vault.empty_title'.tr()
-                                    : 'vault.empty_filtered'.tr(),
-                                style: const TextStyle(color: AppTheme.inkMid, fontSize: 13),
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: items.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 8),
-                              itemBuilder: (context, i) {
-                                final c = items[i];
-                                return KfEntrance(
-                                  delay: Duration(milliseconds: 40 * i),
-                                  dy: 16,
-                                  child: _VaultTile(context_: c, onTap: () => _openExisting(c)),
-                                );
-                              },
-                            ),
-                ),
+                if (_ctrl.state == VaultLoadState.loading)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 40),
+                    child: Center(child: CircularProgressIndicator(color: AppTheme.accentAmber)),
+                  )
+                else if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 40),
+                    child: Center(
+                      child: Text(
+                        _ctrl.isEmpty ? 'vault.empty_title'.tr() : 'vault.empty_filtered'.tr(),
+                        style: const TextStyle(color: AppTheme.inkMid, fontSize: 13),
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: KfEntrance(
+                        delay: Duration(milliseconds: 40 * i),
+                        dy: 16,
+                        child: _VaultTile(
+                          context_: items[i],
+                          onTap: () => _openExisting(items[i]),
+                        ),
+                      ),
+                    ),
+                const SizedBox(height: 88), // espacio para el botón "+"
               ],
             ),
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAdd,
-        backgroundColor: AppTheme.accentAmber,
-        foregroundColor: AppTheme.scaffoldDark,
-        child: const Icon(Icons.add_rounded),
+      floatingActionButton: KfEntrance(
+        delay: const Duration(milliseconds: 400), dy: 20,
+        child: FloatingActionButton(
+          onPressed: _openAdd,
+          backgroundColor: AppTheme.accentAmber,
+          foregroundColor: AppTheme.scaffoldDark,
+          child: const Icon(Icons.add_rounded),
+        ),
       ),
     );
   }
