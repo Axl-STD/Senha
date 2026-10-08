@@ -91,11 +91,14 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
     switch (action) {
       case _VaultMenuAction.export:
         try {
-          await VaultExportService.export();
-          if (mounted) _showSnack('vault.export_success'.tr());
+          final path = await VaultExportService.export();
+          if (path == null) return; // cancelado por el usuario
+          if (mounted) {
+            final msg = 'vault.export_success'.tr();
+            _showSnack(path.isEmpty ? msg : '$msg\n$path');
+          }
         } catch (_) {
-          // El usuario pudo simplemente cancelar el diálogo nativo de
-          // compartir/guardar — no es un error a mostrar.
+          if (mounted) _showSnack('vault.export_error'.tr());
         }
       case _VaultMenuAction.import:
         try {

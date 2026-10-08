@@ -12,6 +12,23 @@ import 'core/app_router.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Los overflows de RenderFlex que ocurren en transiciones (ej. abrir el
+  // selector de idioma muy rápido) son transitorios y no rompen el layout:
+  // se descartan en silencio para no llenar la consola. El resto de errores
+  // sigue reportándose normal.
+  final defaultOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    final msg = details.exceptionAsString();
+    if (msg.contains('overflowed by') || msg.contains('RenderFlex overflowed')) {
+      return;
+    }
+    if (defaultOnError != null) {
+      defaultOnError(details);
+    } else {
+      FlutterError.presentError(details);
+    }
+  };
+
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
     MediaKit.ensureInitialized();

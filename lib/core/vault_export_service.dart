@@ -1,54 +1,165 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'vault_storage.dart';
 
-/// Exporta/importa el contenido de Vault como archivo `.json`, cubriendo
-/// las 5 plataformas soportadas por Senha.
+/// Archivo de Vault inválido, corrupto o no generado por Senha.
+class VaultFileException implements Exception {
+  const VaultFileException(this.message);
+  final String message;
+  @override
+  String toString() => 'VaultFileException: $message';
+}
+
+/// Exporta/importa Vault como un archivo cifrado `.senhavault`.
 ///
-/// Análisis de viabilidad:
-/// - `share_plus` resuelve el "compartir archivo" de forma nativa en cada
-///   plataforma sin que Senha tenga que implementar nada distinto por SO:
-///   en Android/iOS abre la hoja de compartir del sistema (guardar en
-///   Archivos, enviar por otra app, etc); en Windows/macOS/Linux, donde no
-///   existe una "hoja de compartir" del sistema operativo, abre un diálogo
-///   nativo de "Guardar como"; en Web dispara la descarga del archivo por
-///   el navegador. Un solo llamado cubre los 3 comportamientos.
-/// - `file_picker` resuelve la lectura de vuelta con la misma cobertura,
-///   incluyendo lectura por bytes (`withData: true`), imprescindible en
-///   Web porque ahí no existe filesystem real al que apuntar con una ruta.
+/// Formato (binario):
+///   magic "SNHV" (4) | versión (1) | salt (16) | nonce (12) | cifrado | mac (16)
+/// Cifrado AES-256-GCM; la clave se deriva con HKDF-SHA256 a partir de un
+/// secreto interno de la app + el salt aleatorio de cada archivo. GCM además
+/// autentica: un archivo alterado o ajeno se rechaza al importar.
 ///
-/// Con ambos paquetes ampliamente mantenidos y ya soportando las 5
-/// plataformas del proyecto, la propuesta es viable sin trabajo adicional
-/// por plataforma — por eso se implementa en esta primera versión.
+/// Nota: al estar el secreto dentro de la app, protege contra lectura casual
+/// y archivos ajenos, pero no contra alguien que analice el binario de Senha.
+///
+/// Guardado/lectura: `file_picker` (diálogo nativo de guardar/abrir en
+/// Android, iOS, Windows, macOS, Linux y Web). Si en escritorio el diálogo no
+/// está disponible (ej. Linux sin zenity/kdialog) se guarda en Descargas.
 final class VaultExportService {
   VaultExportService._();
 
-  static Future<void> export() async {
-    final jsonStr = await VaultStorage.exportJson();
-    final bytes = utf8.encode(jsonStr);
-    final fileName =
-        'senha_vault_${DateTime.now().toIso8601String().split('T').first}.json';
+  static const String fileExtension = 'senhavault';
 
-    await Share.shareXFiles(
-      [XFile.fromData(bytes, name: fileName, mimeType: 'application/json')],
-      subject: fileName,
-    );
+  static const List<int> _magic = [0x53, 0x4E, 0x48, 0x56]; // "SNHV"
+  static const int _formatVersion = 1;
+  static const int _headerLen = 5;
+  static const int _saltLen = 16, _nonceLen = 12, _macLen = 16;
+  static const String _appSecret = 'senha.vault::k7Q2x-Vn9Lp4-Zt8Rw3-Hd6Ys1::v1';
+
+  static final AesGcm _aes = AesGcm.with256bits();
+  static final Hkdf _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+
+  static bool get _isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  // ─── Cifrado ───────────────────────────────────────────────────────────
+
+  static Future<SecretKey> _deriveKey(List<int> salt) => _hkdf.deriveKey(
+        secretKey: SecretKey(utf8.encode(_appSecret)),
+        nonce: salt,
+        info: utf8.encode('senha-vault-file'),
+      );
+
+  static Uint8List _randomBytes(int n) {
+    final r = Random.secure();
+    return Uint8List.fromList(List.generate(n, (_) => r.nextInt(256)));
   }
 
-  /// Retorna la cantidad de contextos que traía el archivo importado, o
-  /// `null` si el usuario canceló la selección.
+  static Future<Uint8List> encrypt(String json) async {
+    final header = [..._magic, _formatVersion];
+    final salt = _randomBytes(_saltLen);
+    final box = await _aes.encrypt(
+      utf8.encode(json),
+      secretKey: await _deriveKey(salt),
+      aad: header,
+    );
+    return (BytesBuilder()
+          ..add(header)
+          ..add(salt)
+          ..add(box.concatenation()))
+        .toBytes();
+  }
+
+  static Future<String> decrypt(Uint8List data) async {
+    if (data.length < _headerLen + _saltLen + _nonceLen + _macLen) {
+      throw const VaultFileException('Archivo demasiado corto');
+    }
+    for (var i = 0; i < _magic.length; i++) {
+      if (data[i] != _magic[i]) {
+        throw const VaultFileException('No es un archivo de Vault');
+      }
+    }
+    if (data[4] != _formatVersion) {
+      throw const VaultFileException('Versión de archivo no soportada');
+    }
+    try {
+      final header = data.sublist(0, _headerLen);
+      final salt = data.sublist(_headerLen, _headerLen + _saltLen);
+      final box = SecretBox.fromConcatenation(
+        data.sublist(_headerLen + _saltLen),
+        nonceLength: _nonceLen,
+        macLength: _macLen,
+      );
+      final clear = await _aes.decrypt(box, secretKey: await _deriveKey(salt), aad: header);
+      return utf8.decode(clear);
+    } catch (_) {
+      throw const VaultFileException('Archivo corrupto o alterado');
+    }
+  }
+
+  // ─── Exportar ──────────────────────────────────────────────────────────
+
+  /// Devuelve `null` si el usuario canceló, `''` si se guardó sin ruta
+  /// conocida (Web), o la ruta del archivo guardado.
+  static Future<String?> export() async {
+    final bytes = await encrypt(await VaultStorage.exportJson());
+    final fileName =
+        'senha_vault_${DateTime.now().toIso8601String().split('T').first}.$fileExtension';
+
+    String? path;
+    try {
+      path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Vault',
+        fileName: fileName,
+        bytes: bytes, // Android/iOS/Web escriben con esto
+        type: FileType.any,
+      );
+    } catch (_) {
+      if (kIsWeb || _isMobile) rethrow;
+      return _saveToDownloads(fileName, bytes); // escritorio sin diálogo
+    }
+
+    if (kIsWeb) return '';
+    if (path == null) return null; // cancelado
+    if (_isMobile) return path;
+
+    // Escritorio: el diálogo solo devuelve la ruta; escribimos nosotros.
+    if (!path.toLowerCase().endsWith('.$fileExtension')) path = '$path.$fileExtension';
+    await File(path).writeAsBytes(bytes, flush: true);
+    return path;
+  }
+
+  static Future<String> _saveToDownloads(String fileName, Uint8List bytes) async {
+    final env = Platform.environment;
+    final home = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
+    if (home == null) throw const VaultFileException('Sin carpeta de destino');
+    final dir = Directory('$home${Platform.pathSeparator}Downloads');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final file = File('${dir.path}${Platform.pathSeparator}$fileName');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  }
+
+  // ─── Importar ──────────────────────────────────────────────────────────
+
+  /// Devuelve cuántos contextos traía el archivo, o `null` si se canceló.
   static Future<int?> import() async {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-      withData: true, // requerido para que funcione también en Web
+      type: FileType.any, // filtrar por extensión falla en Android (MIME)
+      withData: true,
     );
     if (result == null || result.files.isEmpty) return null;
 
-    final bytes = result.files.single.bytes;
-    if (bytes == null) return null;
+    final file = result.files.single;
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && !kIsWeb && file.path != null) {
+      bytes = await File(file.path!).readAsBytes();
+    }
+    if (bytes == null) throw const VaultFileException('No se pudo leer el archivo');
 
-    return VaultStorage.importJson(utf8.decode(bytes));
+    return VaultStorage.importJson(await decrypt(bytes));
   }
 }

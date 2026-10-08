@@ -22,8 +22,19 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   late final MainController _ctrl;
   late final AnimationController _generateCtrl;
   late final AnimationController _resultCtrl;
-  late final AnimationController _idleLottieCtrl;
   Timer? _clipboardSnackTimer;
+
+  // Widget estático (no depende del estado del controller): se construye
+  // una sola vez para evitar que Lottie se re-decodifique/re-anime en cada
+  // rebuild disparado por cada tecla presionada en los campos de texto.
+  late final Widget _idleAnimation = RepaintBoundary(
+    child: Lottie.asset(
+      'assets/animations/main_idle.json',
+      width: 90, height: 90,
+      errorBuilder: (_, __, ___) =>
+          const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 56),
+    ),
+  );
 
   @override
   void initState() {
@@ -31,7 +42,6 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     _ctrl = MainController();
     _generateCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
     _resultCtrl   = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-    _idleLottieCtrl = AnimationController(vsync: this);
     _ctrl.addListener(_onCtrl);
   }
 
@@ -45,7 +55,6 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     _clipboardSnackTimer?.cancel();
     _generateCtrl.dispose();
     _resultCtrl.dispose();
-    _idleLottieCtrl.dispose();
     _ctrl.removeListener(_onCtrl);
     _ctrl.dispose();
     super.dispose();
@@ -96,189 +105,178 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
         onTap: () => FocusScope.of(context).unfocus(),
         child: KfConstrainedPage(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: kContentPadding, vertical: 12),
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Lottie animation — Bucle continuo respetando duración nativa
-                KfEntrance(
-                  delay: const Duration(milliseconds: 80), dy: 30,
-                  child: Center(
-                    child: RepaintBoundary(
-                      child: Lottie.asset(
-                        'assets/animations/main_idle.json',
-                        controller: _idleLottieCtrl,
-                        onLoaded: (composition) {
-                          _idleLottieCtrl
-                            ..duration = composition.duration
-                            ..repeat();
-                        },
-                        width: 90,
-                        height: 90,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 56),
-                      ),
-                    ),
-                  ),
-                ),
+          padding: const EdgeInsets.symmetric(horizontal: kContentPadding, vertical: 12),
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Lottie animation — untouched
+              KfEntrance(
+                delay: const Duration(milliseconds: 80), dy: 30,
+                child: Center(child: _idleAnimation),
+              ),
 
-                const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-                // Block 1 — Credentials
-                KfEntrance(
-                  delay: const Duration(milliseconds: 180), dy: 52,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      KfSectionLabel('main.credentials'.tr()),
-                      KfCard(
-                        child: Column(children: [
-                          KfTextField(
-                            label:            'main.master_password'.tr(),
-                            hint:             '••••••••••••',
-                            controller:       _ctrl.masterCtrl,
-                            focusNode:        _ctrl.masterFocus,
-                            obscureText:      true,
-                            toggleVisibility: true,
-                            onChanged:        (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 1,
-                                child: KfTextField(
-                                  label:            'main.extension_pin'.tr(),
-                                  hint:             'main.pin_hint'.tr(),
-                                  controller:       _ctrl.pinCtrl,
-                                  focusNode:        _ctrl.pinFocus,
-                                  obscureText:      true,
-                                  keyboardType:     TextInputType.number,
-                                  toggleVisibility: true,
-                                  inputFormatters:  [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                                  onChanged:        (_) => setState(() {}),
-                                ),
-                              ),
-                              const Expanded(flex: 1, child: SizedBox.shrink()),
-                            ],
-                          ),
-                        ]),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Block 2 — Context
-                KfEntrance(
-                  delay: const Duration(milliseconds: 300), dy: 52,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      KfSectionLabel('main.context'.tr()),
-                      KfCard(
-                        child: Column(children: [
-                          KfSiteField(
-                            label:      'main.site'.tr(),
-                            controller: _ctrl.siteCtrl,
-                            focusNode:  _ctrl.siteFocus,
-                            onChanged:  (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: KfTextField(
-                                  label:        'main.email'.tr(),
-                                  hint:         'main.email_hint'.tr(),
-                                  controller:   _ctrl.emailCtrl,
-                                  focusNode:    _ctrl.emailFocus,
-                                  keyboardType: TextInputType.emailAddress,
-                                  onChanged:    (_) => setState(() {}),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                flex: 1,
-                                child: KfTextField(
-                                  label:        'main.version'.tr(),
-                                  controller:   _ctrl.versionCtrl,
-                                  focusNode:    _ctrl.versionFocus,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                  onChanged:    (_) => setState(() {}),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ]),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // Witness + Profile selector
-                KfEntrance(
-                  delay: const Duration(milliseconds: 420), dy: 44,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      KfWitnessBadge(
-                        witnessId: _ctrl.witnessId,
-                        label:     'main.unique_id'.tr(),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: _ProfileSelector(
-                          selected:  _ctrl.selectedProfile,
-                          onChanged: _ctrl.selectProfile,
+              // Block 1 — Credentials
+              KfEntrance(
+                delay: const Duration(milliseconds: 180), dy: 52,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KfSectionLabel('main.credentials'.tr()),
+                    KfCard(
+                      child: Column(children: [
+                        KfTextField(
+                          label:            'main.master_password'.tr(),
+                          hint:             '••••••••••••',
+                          controller:       _ctrl.masterCtrl,
+                          focusNode:        _ctrl.masterFocus,
+                          obscureText:      true,
+                          toggleVisibility: true,
+                          onChanged:        (_) => setState(() {}),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Generate button
-                KfEntrance(
-                  delay: const Duration(milliseconds: 520), dy: 36,
-                  child: _buildGenerateButton(),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Output
-                AnimatedSwitcher(
-                  duration:      const Duration(milliseconds: 400),
-                  switchInCurve: Curves.easeOutCubic,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.15),
-                        end:   Offset.zero,
-                      ).animate(anim),
-                      child: child,
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // flex:1 de 2 (mitad del ancho) en vez de un
+                            // SizedBox(width: 200) fijo: se adapta tanto a
+                            // pantallas muy angostas (antes podía forzar
+                            // overflow) como a tablets/desktop (antes
+                            // quedaba desproporcionadamente pequeño).
+                            Expanded(
+                              flex: 1,
+                              child: KfTextField(
+                                label:            'main.extension_pin'.tr(),
+                                hint:             'main.pin_hint'.tr(),
+                                controller:       _ctrl.pinCtrl,
+                                focusNode:        _ctrl.pinFocus,
+                                obscureText:      true,
+                                keyboardType:     TextInputType.number,
+                                toggleVisibility: true,
+                                inputFormatters:  [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                                onChanged:        (_) => setState(() {}),
+                              ),
+                            ),
+                            const Expanded(flex: 1, child: SizedBox.shrink()),
+                          ],
+                        ),
+                      ]),
                     ),
-                  ),
-                  child: _ctrl.state == GenerationState.done
-                      ? _buildOutputCard(key: const ValueKey('output'))
-                      : const SizedBox.shrink(key: ValueKey('empty')),
+                  ],
                 ),
+              ),
 
-                const SizedBox(height: 40),
-              ],
-            ),
+              const SizedBox(height: 16),
+
+              // Block 2 — Context
+              KfEntrance(
+                delay: const Duration(milliseconds: 300), dy: 52,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KfSectionLabel('main.context'.tr()),
+                    KfCard(
+                      child: Column(children: [
+                        KfSiteField(
+                          label:      'main.site'.tr(),
+                          controller: _ctrl.siteCtrl,
+                          focusNode:  _ctrl.siteFocus,
+                          onChanged:  (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: KfTextField(
+                                label:       'main.email'.tr(),
+                                hint:        'main.email_hint'.tr(),
+                                controller:  _ctrl.emailCtrl,
+                                focusNode:   _ctrl.emailFocus,
+                                keyboardType: TextInputType.emailAddress,
+                                onChanged:   (_) => setState(() {}),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 1,
+                              child: KfTextField(
+                                label:       'main.version'.tr(),
+                                controller:  _ctrl.versionCtrl,
+                                focusNode:   _ctrl.versionFocus,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                onChanged:   (_) => setState(() {}),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ]),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // Witness + Profile selector — stacked vertically to avoid overflow
+              KfEntrance(
+                delay: const Duration(milliseconds: 420), dy: 44,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KfWitnessBadge(
+                      witnessId: _ctrl.witnessId,
+                      label:     'main.unique_id'.tr(),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: _ProfileSelector(
+                        selected:  _ctrl.selectedProfile,
+                        onChanged: _ctrl.selectProfile,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Generate button
+              KfEntrance(
+                delay: const Duration(milliseconds: 520), dy: 36,
+                child: _buildGenerateButton(),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Output
+              AnimatedSwitcher(
+                duration:      const Duration(milliseconds: 400),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.15),
+                      end:   Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: _ctrl.state == GenerationState.done
+                    ? _buildOutputCard(key: const ValueKey('output'))
+                    : const SizedBox.shrink(key: ValueKey('empty')),
+              ),
+
+              const SizedBox(height: 40),
+            ],
           ),
+        ),
         ),
       ),
     );
@@ -286,7 +284,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      toolbarHeight: 64,
+      toolbarHeight: 64, // headroom para el ícono de marca 40x40
       backgroundColor: AppTheme.scaffoldDark,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -325,7 +323,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildGenerateButton() {
-    final canGen   = _ctrl.canGenerate;
+    final canGen  = _ctrl.canGenerate;
     final isGenning = _ctrl.state == GenerationState.generating;
     return SizedBox(
       height: 52,
@@ -361,14 +359,18 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Text(
-              'main.generated_password'.tr().toUpperCase(),
-              style: const TextStyle(
-                fontFamily: AppTheme.fontMono, fontSize: 10,
-                letterSpacing: 2, color: AppTheme.inkMid,
+            Expanded(
+              child: Text(
+                'main.generated_password'.tr().toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontMono, fontSize: 10,
+                  letterSpacing: 2, color: AppTheme.inkMid,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
@@ -388,6 +390,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           ]),
           const SizedBox(height: 10),
 
+          // Output field — manage visibility internally via StatefulBuilder
           _OutputField(
             controller: _ctrl.outputCtrl,
           ),
@@ -396,10 +399,12 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           Row(children: [
             const Icon(Icons.timer_outlined, size: 12, color: AppTheme.inkLight),
             const SizedBox(width: 6),
-            Text(
-              'main.clipboard_clear'.tr(),
-              style: const TextStyle(
-                fontFamily: AppTheme.fontMono, fontSize: 10, color: AppTheme.inkLight),
+            Expanded(
+              child: Text(
+                'main.clipboard_clear'.tr(),
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontMono, fontSize: 10, color: AppTheme.inkLight),
+              ),
             ),
           ]),
         ],
@@ -413,6 +418,10 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     OutputProfile.legacy     => 'LEGACY · 8',
   };
 
+  /// Abre Vault (bienvenida o lista, según corresponda) y, si el usuario
+  /// elige "usar" un contexto guardado, rellena site/email/versión — el
+  /// witness/PIN se recalculan solos porque `MainController` ya escucha
+  /// estos controllers (`_onContextChanged`).
   Future<void> _openVault() async {
     final result = await Navigator.of(context).pushNamed(AppRoutes.vault);
     if (result is VaultContext && mounted) {
@@ -468,6 +477,8 @@ class _OutputFieldState extends State<_OutputField> {
     });
   }
 
+  /// Divide la contraseña en bloques de 4 caracteres separados por espacio.
+  /// Oculta cada caracter con • si no es visible.
   List<String> _buildBlocks(String password) {
     final blocks = <String>[];
     for (int i = 0; i < password.length; i += 4) {
@@ -492,6 +503,7 @@ class _OutputFieldState extends State<_OutputField> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // ── Bloques de contraseña ──────────────────────────────────────
           Wrap(
             spacing:     10,
             runSpacing:  8,
@@ -527,9 +539,13 @@ class _OutputFieldState extends State<_OutputField> {
 
           const SizedBox(height: 10),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          // ── Acciones ─────────────────────────────────────────────────
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 16,
+            runSpacing: 6,
             children: [
+              // Mostrar / ocultar
               GestureDetector(
                 onTap: () => setState(() => _visible = !_visible),
                 child: Row(
@@ -551,8 +567,7 @@ class _OutputFieldState extends State<_OutputField> {
                 ),
               ),
 
-              const SizedBox(width: 16),
-
+              // Copiar
               GestureDetector(
                 onTap: _copy,
                 child: AnimatedSwitcher(
@@ -605,7 +620,7 @@ class _ProfileSelector extends StatelessWidget {
         ButtonSegment(value: OutputProfile.complex,
             label: Text('main.profile_complex'.tr())),
       ],
-      selected:          {selected},
+      selected:           {selected},
       onSelectionChanged: (s) => onChanged(s.first),
       showSelectedIcon:   false,
     );
@@ -631,39 +646,39 @@ class _LanguageSheet extends StatelessWidget {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.inkBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+      constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+      child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40, height: 4,
+              decoration: BoxDecoration(
+                color: AppTheme.inkBorder,
+                borderRadius: BorderRadius.circular(2),
               ),
-              const SizedBox(height: 16),
-              Text('intro.select_language'.tr(),
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              ..._langs.map((l) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: KfLanguageTile(
-                  emoji: l.emoji, name: l.name,
-                  code: l.locale.languageCode,
-                  isSelected: current == l.locale,
-                  onTap: () => onSelect(l.locale),
-                ),
-              )),
-              const SizedBox(height: 4),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          Text('intro.select_language'.tr(),
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          ..._langs.map((l) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: KfLanguageTile(
+              emoji: l.emoji, name: l.name,
+              code: l.locale.languageCode,
+              isSelected: current == l.locale,
+              onTap: () => onSelect(l.locale),
+            ),
+          )),
+          const SizedBox(height: 4),
+        ],
+      ),
+      ),
       ),
     );
   }
