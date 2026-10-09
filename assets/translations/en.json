@@ -28,7 +28,7 @@
     "copied": "Copied",
     "show": "Show",
     "hide": "Hide",
-    "clipboard_clear": "Clipboard cleared automatically",
+    "clipboard_clear": "Remember to always clear the clipboard after use",
     "profile_complex": "Complex",
     "profile_standard": "Standard",
     "profile_legacy": "Legacy",
@@ -75,7 +75,7 @@
     "watch_tutorial_again": "Watch tutorial again",
     "back": "Back"
   },
-  "vault": {
+   "vault": {
     "tooltip": "Vault",
     "title": "Vault",
     "welcome_description": "Vault is a Senha extension that lets you group and save quick access points with the context of any password you need to generate.",
@@ -112,6 +112,7 @@
     "help_export_title": "Export & import",
     "help_export_body": "You can export your contexts as an encrypted file (.senhavault) that only Senha can read, to back them up or move them to another device, and import it back whenever you need to.",
     "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on.",
-    "export_error": "Couldn't export the file"
+    "export_error": "Couldn't export the file",
+    "export_empty": "There are no contexts to export. Add at least one."
   }
 }

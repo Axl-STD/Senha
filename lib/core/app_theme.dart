@@ -18,7 +18,8 @@ abstract final class AppTheme {
   static const Color accentAmber = Color(0xFFFFFFFF);
 
   // ─── Tipografía ───────────────────────────────────────────────────────────
-  static const String fontDisplay = 'Syne';
+  static const String fontBrand   = 'Syne';  // SOLO nombres de la app (Senha / Vault)
+  static const String fontDisplay = 'Inter'; // texto de interfaz
   static const String fontMono    = 'SpaceMono';
 
   // ─── ThemeData ────────────────────────────────────────────────────────────
@@ -111,10 +112,10 @@ abstract final class AppTheme {
         displaySmall:  TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w700),
         headlineLarge: TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w700),
         headlineMedium:TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w600),
-        titleLarge:    TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w600),
-        titleMedium:   TextStyle(fontFamily: fontMono,    fontWeight: FontWeight.w400, fontSize: 14),
-        bodyLarge:     TextStyle(fontFamily: fontDisplay, fontSize: 16),
-        bodyMedium:    TextStyle(fontFamily: fontDisplay, fontSize: 14),
+        titleLarge:    TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w500),
+        titleMedium:   TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w500, fontSize: 14),
+        bodyLarge:     TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w400, fontSize: 16, height: 1.5),
+        bodyMedium:    TextStyle(fontFamily: fontDisplay, fontWeight: FontWeight.w400, fontSize: 14, height: 1.6),
         bodySmall:     TextStyle(fontFamily: fontMono,    fontSize: 12, letterSpacing: 0.3),
         labelLarge:    TextStyle(fontFamily: fontMono,    fontSize: 13, letterSpacing: 0.5),
         labelMedium:   TextStyle(fontFamily: fontMono,    fontSize: 11, letterSpacing: 0.8),

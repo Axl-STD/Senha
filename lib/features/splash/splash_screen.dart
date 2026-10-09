@@ -114,6 +114,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Text(
                       'Senha',
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                        fontFamily: AppTheme.fontBrand,
                         color: Colors.white,
                         fontSize: 40,
                         letterSpacing: -1.5,

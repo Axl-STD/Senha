@@ -289,7 +289,7 @@ class _SiteBrowserSheetState extends State<_SiteBrowserSheet> {
                 ),
                 decoration: InputDecoration(
                   hintText:   'main.site_search_hint'.tr(),
-                  prefixIcon: Icon(Icons.search, size: 18, color: AppTheme.inkMid),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: AppTheme.inkMid),
                 ),
               ),
               const SizedBox(height: 10),
@@ -312,7 +312,7 @@ class _SiteBrowserSheetState extends State<_SiteBrowserSheet> {
                 Expanded(
                   child: Text(
                     'main.site_search_footer'.tr(),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamily: AppTheme.fontMono, fontSize: 10,
                       color: AppTheme.inkLight, letterSpacing: 0.2,
                     ),

@@ -94,6 +94,10 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
   Future<void> _onMenuSelected(_VaultMenuAction action) async {
     switch (action) {
       case _VaultMenuAction.export:
+        if (_ctrl.isEmpty) {
+          _showSnack('vault.export_empty'.tr());
+          return;
+        }
         try {
           final path = await VaultExportService.export();
           if (path == null) return; // cancelado por el usuario
@@ -157,6 +161,8 @@ class _VaultMainScreenState extends State<VaultMainScreen> {
             Text(
               'vault.title'.tr(),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontFamily: AppTheme.fontBrand,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.accentAmber,
                     fontSize: 20,
                   ),

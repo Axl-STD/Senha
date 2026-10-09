@@ -75,6 +75,7 @@ class _IntroScreenState extends State<IntroScreen>
               Text(
                 'Senha',
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontFamily: AppTheme.fontBrand,
                   color: AppTheme.accentAmber,
                   fontSize: 32,
                   letterSpacing: -1,

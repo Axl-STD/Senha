@@ -254,7 +254,7 @@ class KfLanguageTile extends StatelessWidget {
               style: TextStyle(
                 fontFamily:  AppTheme.fontDisplay,
                 fontSize:    15,
-                fontWeight:  isSelected ? FontWeight.w700 : FontWeight.w400,
+                fontWeight:  isSelected ? FontWeight.w500 : FontWeight.w300,
                 color:       isSelected ? AppTheme.accentAmber : AppTheme.scaffoldLight,
               ),
             ),

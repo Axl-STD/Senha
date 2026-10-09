@@ -1,8 +1,6 @@
 {
   "app_name": "Senha",
-  "splash": {
-    "tagline": "Sua chave. Sua fórmula."
-  },
+  "splash": { "tagline": "Sua chave. Sua fórmula." },
   "intro": {
     "title": "Bem-vindo ao Senha",
     "description": "Senha não armazena senhas. Calcula-as matematicamente usando seu segredo mestre como semente. Sem banco de dados. Sem hackeo possível.",
@@ -10,11 +8,7 @@
     "next": "Continuar",
     "search_lang": "Pesquisar idioma..."
   },
-  "tutorial": {
-    "title": "Como usar o Senha?",
-    "skip": "Pular",
-    "start": "Começar"
-  },
+  "tutorial": { "title": "Como usar o Senha?", "skip": "Pular", "start": "Começar" },
   "main": {
     "master_password": "Senha Mestra",
     "extension_pin": "PIN de Extensão",
@@ -28,7 +22,7 @@
     "copied": "Copiado",
     "show": "Mostrar",
     "hide": "Ocultar",
-    "clipboard_clear": "Área de transferência limpa",
+    "clipboard_clear": "Lembre-se de sempre limpar a área de transferência após o uso",
     "profile_complex": "Completo",
     "profile_standard": "Padrão",
     "profile_legacy": "Legado",
@@ -39,7 +33,7 @@
     "pin_hint": "Mínimo 4 dígitos",
     "credentials": "Credenciais",
     "context": "Contexto",
-    "clipboard_timer": "Área de transferência limpa em 30s",
+    "clipboard_timer": "Lembre-se de sempre limpar a área de transferência após o uso",
     "site_hint": "google, github, netflix...",
     "site_no_url": "Sem .com, http ou www — só o nome",
     "site_search_hint": "Buscar site...",
@@ -58,7 +52,7 @@
     "section_profiles": "Perfis de Saída",
     "body_profiles": "• Padrão (20 chars): Principal.\n• Completo (32 chars): Máxima entropia.\n• Legado (8 chars): Apenas alfanumérico.",
     "section_security": "Segurança",
-    "body_security": "• Nada é salvo.\n• Área de transferência limpa após 30 segundos.\n• Capturas bloqueadas no Android.",
+    "body_security": "• Nada é salvo.\n• Lembre-se de sempre limpar a área de transferência após o uso.\n• Capturas bloqueadas no Android.",
     "formula_title": "A FÓRMULA",
     "formula_hash": "HASH",
     "formula_hash_value": "PBKDF2-HMAC-SHA256",
@@ -75,7 +69,7 @@
     "watch_tutorial_again": "Ver tutorial novamente",
     "back": "Voltar"
   },
-  "vault": {
+    "vault": {
     "tooltip": "Vault",
     "title": "Vault",
     "welcome_description": "Vault é uma extensão do Senha que permite agrupar e salvar pontos de acesso rápido com o contexto de qualquer senha que você precise gerar.",
@@ -112,6 +106,7 @@
     "help_export_title": "Exportar e importar",
     "help_export_body": "Você pode exportar seus contextos como um arquivo criptografado (.senhavault) que só o Senha consegue ler, para fazer backup ou levar para outro dispositivo, e importá-lo de volta quando precisar.",
     "help_optional_note": "Lembre-se: o Vault é totalmente opcional. Você pode usar o Senha sem nunca ativá-lo.",
-    "export_error": "Não foi possível exportar o arquivo"
+    "export_error": "Não foi possível exportar o arquivo",
+    "export_empty": "Não há contextos para exportar. Adicione pelo menos um."
   }
 }

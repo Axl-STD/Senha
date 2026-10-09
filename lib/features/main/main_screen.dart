@@ -301,6 +301,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
         const SizedBox(width: 8),
         Text('main.app_title'.tr(),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontFamily: AppTheme.fontBrand, fontWeight: FontWeight.w600,
               color: AppTheme.accentAmber, fontSize: 20)),
       ])),
       actions: [

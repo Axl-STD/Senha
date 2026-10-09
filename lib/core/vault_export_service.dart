@@ -105,6 +105,10 @@ final class VaultExportService {
   /// Devuelve `null` si el usuario canceló, `''` si se guardó sin ruta
   /// conocida (Web), o la ruta del archivo guardado.
   static Future<String?> export() async {
+    // Un Vault vacío no se exporta (debe tener al menos 1 contexto).
+    if ((await VaultStorage.loadAll()).isEmpty) {
+      throw const VaultFileException('Vault vacío');
+    }
     final bytes = await encrypt(await VaultStorage.exportJson());
     final fileName =
         'senha_vault_${DateTime.now().toIso8601String().split('T').first}.$fileExtension';

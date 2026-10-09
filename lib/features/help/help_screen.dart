@@ -98,13 +98,13 @@ class _HelpSection extends StatelessWidget {
             Icon(icon, color: iconColor, size: 18),
             const SizedBox(width: 10),
             Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppTheme.scaffoldLight, fontWeight: FontWeight.w600, fontSize: 14)),
+              fontFamily: AppTheme.fontDisplay, color: AppTheme.scaffoldLight, fontWeight: FontWeight.w500, fontSize: 14)),
           ]),
           const SizedBox(height: 10),
           Text(body, style: TextStyle(
             fontFamily: mono ? AppTheme.fontMono : AppTheme.fontDisplay,
             fontSize: mono ? 12 : 14, color: AppTheme.inkLight,
-            height: 1.65, letterSpacing: mono ? 0.3 : 0)),
+            height: 1.6, fontWeight: FontWeight.w400, letterSpacing: mono ? 0.3 : 0)),
         ]),
       ),
     );
