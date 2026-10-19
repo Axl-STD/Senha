@@ -28,7 +28,7 @@
     "copied": "Copied",
     "show": "Show",
     "hide": "Hide",
-    "clipboard_clear": "Remember to always clear the clipboard after use",
+    "clipboard_clear": "Clipboard cleared automatically",
     "profile_complex": "Complex",
     "profile_standard": "Standard",
     "profile_legacy": "Legacy",
@@ -56,7 +56,7 @@
     "section_witness": "Unique ID (Witness)",
     "body_witness": "The 6 characters in brackets are a visual witness calculated with SHA-256 from Site + Email only.",
     "section_profiles": "Output Profiles",
-    "body_profiles": "• Standard (20 chars): Main.\n• Complex (32 chars): Maximum entropy.\n• Legacy (8 chars): Alphanumeric only.",
+    "body_profiles": "• Standard (20 chars): Main.\n• Complex (64 chars): Maximum entropy.\n• Legacy (8 chars): Alphanumeric only.",
     "section_security": "Security",
     "body_security": "• Nothing is saved.\n• Clipboard clears after 30 seconds.\n• Screenshots are blocked on Android.",
     "formula_title": "THE FORMULA",
@@ -75,7 +75,7 @@
     "watch_tutorial_again": "Watch tutorial again",
     "back": "Back"
   },
-   "vault": {
+  "vault": {
     "tooltip": "Vault",
     "title": "Vault",
     "welcome_description": "Vault is a Senha extension that lets you group and save quick access points with the context of any password you need to generate.",
@@ -111,7 +111,7 @@
     "help_sync_body": "Tapping \"Use\" on a saved context takes you back to Senha with the site, username and version already filled in. The master password and PIN are never saved or shared — you still type those yourself.",
     "help_export_title": "Export & import",
     "help_export_body": "You can export your contexts as an encrypted file (.senhavault) that only Senha can read, to back them up or move them to another device, and import it back whenever you need to.",
-    "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on.",
+    "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on. If you do use Vault, we recommend using an app lock manager to protect Senha.",
     "export_error": "Couldn't export the file",
     "export_empty": "There are no contexts to export. Add at least one."
   }
