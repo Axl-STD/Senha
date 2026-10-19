@@ -1,3 +1,5 @@
+import 'sites_data_extra.dart';
+
 /// Catálogo de sitios conocidos para autocompletado.
 /// Solo nombres base, sin .com / http / www. Contiene más de 500 sitios de los más usados.
 const kKnownSites = [
@@ -118,6 +120,9 @@ const kKnownSites = [
   'canibepushed', 'caniuse', 'bundlephobia', 'packagephobia', 'regex101', 'regexr',
   'jsonlint', 'jsoneditoronline', 'jwt-io', 'cyberchef', 'virustotal', 'shodan',
   'exploit-db', 'hackthebox', 'tryhackme', 'portswigger', 'owasp',
+
+  // ─── AMPLIACIÓN ───────────────────────────────────────────────────────────
+  ...kExtraSites,
 ];
 
 /// Normaliza entrada: quita protocolo, www, TLD y espacios

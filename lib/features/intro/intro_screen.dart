@@ -10,6 +10,13 @@ const _kLanguages = [
   _LangOption(emoji: '🇺🇸', name: 'English',   locale: Locale('en')),
   _LangOption(emoji: '🇷🇺', name: 'Русский',   locale: Locale('ru')),
   _LangOption(emoji: '🇧🇷', name: 'Português', locale: Locale('pt')),
+  _LangOption(emoji: '🇨🇳', name: '中文',        locale: Locale('zh')),
+  _LangOption(emoji: '🇮🇳', name: 'हिन्दी',      locale: Locale('hi')),
+  _LangOption(emoji: '🇫🇷', name: 'Français',   locale: Locale('fr')),
+  _LangOption(emoji: '🇸🇦', name: 'العربية',    locale: Locale('ar')),
+  _LangOption(emoji: '🇧🇩', name: 'বাংলা',       locale: Locale('bn')),
+  _LangOption(emoji: '🇯🇵', name: '日本語',      locale: Locale('ja')),
+  _LangOption(emoji: '🇰🇷', name: '한국어',      locale: Locale('ko')),
 ];
 
 class IntroScreen extends StatefulWidget {

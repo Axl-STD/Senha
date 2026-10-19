@@ -421,7 +421,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
 
   String _profileLabel(OutputProfile p) => switch (p) {
     OutputProfile.standard   => 'ESTÁNDAR · 20',
-    OutputProfile.complex    => 'COMPLEJO · 32',
+    OutputProfile.complex    => 'COMPLEJO · 64',
     OutputProfile.legacy     => 'LEGACY · 8',
   };
 
@@ -446,6 +446,8 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   void _showLanguageSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.inkSurface,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -651,6 +653,13 @@ class _LanguageSheet extends StatelessWidget {
     (emoji: '🇺🇸', name: 'English',   locale: Locale('en')),
     (emoji: '🇷🇺', name: 'Русский',   locale: Locale('ru')),
     (emoji: '🇧🇷', name: 'Português', locale: Locale('pt')),
+    (emoji: '🇨🇳', name: '中文',        locale: Locale('zh')),
+    (emoji: '🇮🇳', name: 'हिन्दी',      locale: Locale('hi')),
+    (emoji: '🇫🇷', name: 'Français',   locale: Locale('fr')),
+    (emoji: '🇸🇦', name: 'العربية',    locale: Locale('ar')),
+    (emoji: '🇧🇩', name: 'বাংলা',       locale: Locale('bn')),
+    (emoji: '🇯🇵', name: '日本語',      locale: Locale('ja')),
+    (emoji: '🇰🇷', name: '한국어',      locale: Locale('ko')),
   ];
 
   @override
@@ -659,7 +668,7 @@ class _LanguageSheet extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-      child: Padding(
+      child: SingleChildScrollView(child: Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -690,7 +699,7 @@ class _LanguageSheet extends StatelessWidget {
           const SizedBox(height: 4),
         ],
       ),
-      ),
+      )),
       ),
     );
   }

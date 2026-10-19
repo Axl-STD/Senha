@@ -5,7 +5,7 @@ import 'package:cryptography/cryptography.dart';
 /// Output profile for password generation.
 enum OutputProfile {
   standard,   // 20 chars — símbolos + alfanumérico (perfil principal)
-  complex,    // 32 chars — conjunto completo, máxima entropía
+  complex,    // 64 chars — conjunto completo, máxima entropía
   legacy,     // 8 chars  — alfanumérico solo, para sitios viejos
 }
 
@@ -162,8 +162,8 @@ final class CryptoEngine {
         return _mapToCharsetWithRequirements(rawHash, 20);
 
       case OutputProfile.complex:
-        // 32 chars, conjunto completo — máxima entropía
-        return _mapToCharsetWithRequirements(rawHash, 32);
+        // 64 chars, conjunto completo — máxima entropía
+        return _mapToCharsetWithRequirements(rawHash, 64);
     }
   }
 
