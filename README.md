@@ -8,6 +8,10 @@ every site from them. Nothing is stored and nothing leaves your device.
   <img src="assets/icons/senha.png" width="96" alt="Senha icon">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/overview.webp" alt="Senha: credentials and context, generated password, Vault list and backup merge">
+</p>
+
 ## How it works
 
 | You type | What it is |
@@ -43,6 +47,10 @@ Vault remembers your **contexts** (site, email, version), never your secrets.
   and lets you merge them into your Vault instead of replacing it.
 
 ## Make it yours
+
+<p align="center">
+  <img src="docs/screenshots/themes.webp" alt="The four themes: Breu, Brasa, Papel and Cal">
+</p>
 
 - 4 themes: **Breu** and **Brasa** (dark), **Papel** and **Cal** (light).
 - 19 languages: English, Español, Português, Français, Deutsch, Italiano, Nederlands, Polski,
