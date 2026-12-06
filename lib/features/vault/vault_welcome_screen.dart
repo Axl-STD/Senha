@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../core/app_theme.dart';
 import '../../core/vault_storage.dart';
@@ -17,7 +16,7 @@ class VaultWelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       body: KfConstrainedPage(
         child: SafeArea(
           child: Padding(
@@ -29,12 +28,18 @@ class VaultWelcomeScreen extends StatelessWidget {
                 KfEntrance(
                   delay: const Duration(milliseconds: 80), dy: 30,
                   child: Center(
-                    child: Lottie.asset(
-                      'assets/animations/vault_splash.json',
-                      width: 140, height: 140,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.enhanced_encryption_rounded,
-                        color: AppTheme.accentAmber, size: 72,
+                    child: RepaintBoundary(
+                      child: Image.asset(
+                        'assets/animations/vault_splash.webp',
+                        width: 140, height: 140,
+                        gaplessPlayback: true,
+                        filterQuality: FilterQuality.medium,
+                        // Tinte barato (sin capa); aquí no hay rebuild por tecla
+                        color: context.c.ink, colorBlendMode: BlendMode.modulate,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.enhanced_encryption_rounded,
+                          color: context.c.ink, size: 72,
+                        ),
                       ),
                     ),
                   ),
@@ -46,7 +51,7 @@ class VaultWelcomeScreen extends StatelessWidget {
                     'vault.title'.tr(),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontFamily: AppTheme.fontBrand, color: AppTheme.accentAmber, fontSize: 34, letterSpacing: -1,
+                      fontFamily: AppTheme.fontBrand, color: context.c.ink, fontSize: 34, letterSpacing: -1,
                     ),
                   ),
                 ),
@@ -56,9 +61,9 @@ class VaultWelcomeScreen extends StatelessWidget {
                   child: Text(
                     'vault.welcome_description'.tr(),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontDisplay, fontSize: 15,
-                      color: AppTheme.inkLight, height: 1.6,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontDisplay, fontSize: 16,
+                      color: context.c.inkLight, height: 1.55,
                     ),
                   ),
                 ),
@@ -69,15 +74,15 @@ class VaultWelcomeScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.info_outline_rounded,
-                            color: AppTheme.inkMid, size: 18),
+                        Icon(Icons.info_outline_rounded,
+                            color: context.c.inkMid, size: 18),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'vault.welcome_note'.tr(),
-                            style: const TextStyle(
-                              fontFamily: AppTheme.fontMono, fontSize: 12,
-                              color: AppTheme.inkLight, height: 1.5,
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontDisplay, fontSize: 13,
+                              color: context.c.inkLight, height: 1.5,
                             ),
                           ),
                         ),

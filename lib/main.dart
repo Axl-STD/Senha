@@ -38,12 +38,13 @@ void main() async {
     );
   }
 
-  // Screenshot + screen recording protection — solo soportado en Android/iOS.
-  // En web/desktop el plugin no tiene implementación nativa: evitamos
-  // llamarlo ahí (sería una operación garantizada a fallar) y, en las
-  // plataformas donde sí aplica, registramos el error en modo debug en vez
-  // de silenciarlo por completo, para poder detectar regresiones reales.
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+  // Protección de pantalla — solo Android/iOS. En Android bloquea capturas
+  // y grabación (FLAG_SECURE). En iOS no puede bloquear capturas: solo tapa
+  // la pantalla mientras se está grabando. En web/desktop el plugin no tiene
+  // implementación nativa, así que ni se llama. Los errores se registran en
+  // modo debug para poder detectar regresiones reales.
+  Future<void> initScreenSecure() async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     try {
       await ScreenSecure.init(
         screenshotBlock:   true,
@@ -59,18 +60,17 @@ void main() async {
     }
   }
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
+  // Inicializaciones independientes entre sí: en paralelo
+  await Future.wait([
+    initScreenSecure(),
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+    EasyLocalization.ensureInitialized(),
+    // Tema guardado antes de runApp: sin parpadeo del tema por defecto
+    AppTheme.load(),
   ]);
-
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor:           Colors.transparent,
-    statusBarIconBrightness:  Brightness.light,
-    systemNavigationBarColor: AppTheme.scaffoldDark,
-  ));
-
-  await EasyLocalization.ensureInitialized();
 
   runApp(
     EasyLocalization(
@@ -86,10 +86,19 @@ void main() async {
         Locale('bn'),
         Locale('ja'),
         Locale('ko'),
+        Locale('de'),
+        Locale('it'),
+        Locale('tr'),
+        Locale('id'),
+        Locale('vi'),
+        Locale('pl'),
+        Locale('uk'),
+        Locale('nl'),
       ],
       path:           'assets/translations',
       fallbackLocale: const Locale('es'),
-      startLocale:    const Locale('es'),
+      // Sin startLocale: el primer arranque usa el idioma del dispositivo si
+      // está soportado; el elegido a mano se recuerda (saveLocale)
       child:          const KeyForgeApp(),
     ),
   );
@@ -100,15 +109,22 @@ class KeyForgeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title:                      'Senha',
-      debugShowCheckedModeBanner: false,
-      theme:                      AppTheme.dark,
-      localizationsDelegates:     context.localizationDelegates,
-      supportedLocales:           context.supportedLocales,
-      locale:                     context.locale,
-      initialRoute:               AppRoutes.splash,
-      onGenerateRoute:            AppRouter.onGenerateRoute,
+    return ValueListenableBuilder<AppThemeId>(
+      valueListenable: AppTheme.current,
+      builder: (context, id, _) {
+        // Barras del sistema acordes al brillo del tema (pantallas sin AppBar)
+        SystemChrome.setSystemUIOverlayStyle(AppTheme.overlayStyle(id.palette));
+        return MaterialApp(
+          title:                      'Senha',
+          debugShowCheckedModeBanner: false,
+          theme:                      AppTheme.build(id.palette),
+          localizationsDelegates:     context.localizationDelegates,
+          supportedLocales:           context.supportedLocales,
+          locale:                     context.locale,
+          initialRoute:               AppRoutes.splash,
+          onGenerateRoute:            AppRouter.onGenerateRoute,
+        );
+      },
     );
   }
 }

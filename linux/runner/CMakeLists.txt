@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "mpv_render_noblock.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -20,6 +21,12 @@ apply_standard_settings(${BINARY_NAME})
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
 # Add dependency libraries. Add any application-specific dependencies here.
+# libgcc_s primero en DT_NEEDED: libflutter_linux_gtk.so exporta su propio
+# _Unwind_RaiseException y LuaJIT (scripts internos de libmpv, usado por
+# media_kit para el video) lo toma y revienta con SIGSEGV al reproducir.
+target_link_options(${BINARY_NAME} PRIVATE "LINKER:--push-state,--no-as-needed,-lgcc_s,--pop-state")
+# Exporta el envoltorio de mpv_render_noblock.cc para que el plugin lo use.
+target_link_options(${BINARY_NAME} PRIVATE "LINKER:--export-dynamic-symbol=mpv_render_context_render")
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 

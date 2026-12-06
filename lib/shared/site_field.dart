@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
+import 'sheet.dart';
 import 'sites_data.dart';
 
 class KfSiteField extends StatefulWidget {
@@ -86,7 +87,7 @@ class _KfSiteFieldState extends State<KfSiteField> {
     _suggestOverlay = null;
   }
 
-  // ── Bottom sheet — mismo patrón que _showLanguageSheet en main_screen ─────
+  // ── Bottom sheet — mismo helper (showSenhaSheet) que el selector de idioma ─
 
   void _openBrowser() {
     widget.focusNode.unfocus();
@@ -112,9 +113,9 @@ class _KfSiteFieldState extends State<KfSiteField> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
                     onTap: _openBrowser,
-                    child: const Center(
+                    child: Center(
                       child: Icon(Icons.language_outlined,
-                          size: 16, color: AppTheme.inkMid),
+                          size: 16, color: context.c.inkMid),
                     ),
                   ),
                 ),
@@ -127,17 +128,18 @@ class _KfSiteFieldState extends State<KfSiteField> {
                   onChanged:    _onChanged,
                   keyboardType: TextInputType.text,
                   autocorrect:  false,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontMono, fontSize: 14,
-                    color: AppTheme.scaffoldLight, letterSpacing: 0.5,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontMono, fontSize: 15,
+                    color: context.c.ink, letterSpacing: 0.3,
+                    fontFeatures: AppTheme.monoFeatures,
                   ),
                   decoration: InputDecoration(
                     labelText: widget.label,
                     hintText:  'main.site_hint'.tr(),
                     suffixIcon: widget.controller.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close,
-                                size: 14, color: AppTheme.inkMid),
+                            icon: Icon(Icons.close,
+                                size: 14, color: context.c.inkMid),
                             onPressed: () {
                               widget.controller.clear();
                               widget.onChanged('');
@@ -154,9 +156,9 @@ class _KfSiteFieldState extends State<KfSiteField> {
             padding: const EdgeInsets.only(top: 4, left: 44),
             child: Text(
               'main.site_no_url'.tr(),
-              style: const TextStyle(
-                fontFamily: AppTheme.fontMono, fontSize: 9,
-                color: AppTheme.inkLight, letterSpacing: 0.3,
+              style: TextStyle(
+                fontFamily: AppTheme.fontDisplay, fontSize: 12,
+                color: context.c.inkMid, letterSpacing: 0.1, height: 1.4,
               ),
             ),
           ),
@@ -171,24 +173,14 @@ class _KfSiteFieldState extends State<KfSiteField> {
 /// por el botón "filtrar" de Vault (mismo patrón visual, mismo buscador de
 /// sitios conocidos, distinto propósito al seleccionar).
 void showSiteBrowserSheet(BuildContext context, {required ValueChanged<String> onSelect}) {
-  showModalBottomSheet(
-    context:            context,
-    backgroundColor:    AppTheme.inkSurface,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => Padding(
-      padding: MediaQuery.viewInsetsOf(ctx),
-      child: SizedBox(
-        height: MediaQuery.of(ctx).size.height * 0.5,
-        child: _SiteBrowserSheet(
-          onSelect: (site) {
-            Navigator.pop(ctx);
-            onSelect(site);
-          },
-        ),
-      ),
+  showSenhaSheet<void>(
+    context,
+    builder: (ctx, scroll) => _SiteBrowserSheet(
+      scroll: scroll,
+      onSelect: (site) {
+        Navigator.pop(ctx);
+        onSelect(site);
+      },
     ),
   );
 }
@@ -217,11 +209,13 @@ class _SuggestOverlay extends StatelessWidget {
           color: Colors.transparent,
           child: Container(
             decoration: BoxDecoration(
-              color:        AppTheme.inkSurface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.inkBorder),
+              color:        context.c.inkSurface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.c.inkBorder),
               boxShadow: [BoxShadow(
-                color: Colors.black.withAlpha(120),
+                // fijo: sombra negra; más suave en los temas claros
+                color: Colors.black.withAlpha(
+                    Theme.of(context).brightness == Brightness.dark ? 120 : 28),
                 blurRadius: 16, offset: const Offset(0, 6),
               )],
             ),
@@ -238,10 +232,20 @@ class _SuggestOverlay extends StatelessWidget {
   }
 }
 
-// ─── Bottom sheet con búsqueda (igual a _LanguageSheet) ──────────────────────
+// ─── Bottom sheet con búsqueda (el buscador hace de cabecera) ────────────────
+
+/// Catálogo sin duplicados y en orden alfabético (se calcula una sola vez).
+final List<String> _kAllSites = kKnownSites.toSet().toList()..sort();
+
+const _kPopular = [
+  'google', 'github', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp',
+  'netflix', 'spotify', 'amazon', 'microsoft', 'apple', 'discord', 'paypal',
+  'chatgpt', 'steam',
+];
 
 class _SiteBrowserSheet extends StatefulWidget {
-  const _SiteBrowserSheet({required this.onSelect});
+  const _SiteBrowserSheet({required this.scroll, required this.onSelect});
+  final ScrollController     scroll;
   final ValueChanged<String> onSelect;
 
   @override
@@ -251,75 +255,156 @@ class _SiteBrowserSheet extends StatefulWidget {
 class _SiteBrowserSheetState extends State<_SiteBrowserSheet> {
   String _query = '';
 
-  List<String> get _filtered {
-    if (_query.isEmpty) return kKnownSites.take(20).toList();
-    final q = _query.toLowerCase();
-    final starts   = kKnownSites.where((s) => s.startsWith(q));
-    final contains = kKnownSites.where((s) => !s.startsWith(q) && s.contains(q));
-    return {...starts, ...contains}.take(20).toList();
+  List<String> get _results {
+    final q = normalizeSite(_query);
+    if (q.isEmpty) return const [];
+    final starts   = _kAllSites.where((s) => s.startsWith(q));
+    final contains = _kAllSites.where((s) => !s.startsWith(q) && s.contains(q));
+    return [...starts, ...contains];
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
+    final q = normalizeSite(_query);
+    final results = _results;
+    // Ofrecer el texto tal cual solo si ningún sitio conocido empieza así
+    final showTyped = q.isNotEmpty && !results.any((s) => s.startsWith(q));
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Handle
-              Center(
-                child: Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.inkBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              // Búsqueda
-              TextField(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: TextField(
                 onChanged: (v) => setState(() => _query = v),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontMono, fontSize: 14,
-                  color: AppTheme.scaffoldLight,
+                autocorrect: false,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (q.isNotEmpty) widget.onSelect(results.isEmpty ? q : results.first);
+                },
+                style: TextStyle(
+                  fontFamily: AppTheme.fontMono, fontSize: 15,
+                  color: c.ink, letterSpacing: 0.3,
+                  fontFeatures: AppTheme.monoFeatures,
                 ),
                 decoration: InputDecoration(
                   hintText:   'main.site_search_hint'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: AppTheme.inkMid),
+                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.inkMid),
                 ),
               ),
-              const SizedBox(height: 10),
-              // Lista scrolleable que ocupa el espacio restante
-              Expanded(
-                child: ListView.separated(
-                  itemCount:        _filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 4),
-                  itemBuilder: (_, i) => _SiteTile(
-                    site:     _filtered[i],
-                    onSelect: widget.onSelect,
-                  ),
-                ),
+            ),
+            Divider(height: 1, thickness: 1, color: c.inkBorder),
+            Expanded(
+              child: CustomScrollView(
+                controller: widget.scroll,
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: q.isEmpty
+                    ? [
+                        _label(context, 'main.site_popular'.tr()),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                          sliver: SliverToBoxAdapter(
+                            child: Wrap(
+                              spacing: 8, runSpacing: 8,
+                              children: [
+                                for (final s in _kPopular)
+                                  _PopularChip(site: s, onSelect: widget.onSelect),
+                              ],
+                            ),
+                          ),
+                        ),
+                        _label(context, 'main.site_all'.tr(),
+                            count: _kAllSites.length),
+                        _list(_kAllSites, ''),
+                      ]
+                    : [
+                        if (showTyped)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: _SiteTile(
+                                site: q,
+                                label: 'main.site_use_typed'.tr(args: [q]),
+                                icon: Icons.add_rounded,
+                                onSelect: widget.onSelect,
+                              ),
+                            ),
+                          ),
+                        _list(results, q),
+                      ],
               ),
-              const SizedBox(height: 8),
-              // Hint footer
-              Row(children: [
-                const Icon(Icons.search, size: 12, color: AppTheme.inkLight),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'main.site_search_footer'.tr(),
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontMono, fontSize: 10,
-                      color: AppTheme.inkLight, letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ]),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _label(BuildContext context, String text, {int? count}) {
+    final c = context.c;
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+      sliver: SliverToBoxAdapter(
+        child: Row(children: [
+          Text(text.toUpperCase(),
+            style: TextStyle(
+              fontFamily: AppTheme.fontMono, fontSize: 11, fontWeight: FontWeight.w600,
+              color: c.inkMid, letterSpacing: 1.6,
+              fontFeatures: AppTheme.monoFeatures,
+            ),
+          ),
+          if (count != null) ...[
+            const SizedBox(width: 8),
+            Text('$count',
+              style: TextStyle(
+                fontFamily: AppTheme.fontMono, fontSize: 11,
+                color: c.inkMid.withAlpha(150),
+                fontFeatures: AppTheme.monoFeatures,
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _list(List<String> sites, String q) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+    sliver: SliverList.builder(
+      itemCount: sites.length,
+      itemBuilder: (_, i) => _SiteTile(
+        site: sites[i], query: q, onSelect: widget.onSelect,
+      ),
+    ),
+  );
+}
+
+class _PopularChip extends StatelessWidget {
+  const _PopularChip({required this.site, required this.onSelect});
+  final String               site;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Material(
+      color: c.inkSurface,
+      shape: StadiumBorder(side: BorderSide(color: c.inkBorder)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => onSelect(site),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Text(site,
+            style: TextStyle(
+              fontFamily: AppTheme.fontMono, fontSize: 13,
+              color: c.ink, letterSpacing: 0.2,
+              fontFeatures: AppTheme.monoFeatures,
+            ),
           ),
         ),
       ),
@@ -327,52 +412,65 @@ class _SiteBrowserSheetState extends State<_SiteBrowserSheet> {
   }
 }
 
-// ─── Tile compartido ──────────────────────────────────────────────────────────
+// ─── Tile compartido (sheet + autocompletado) ─────────────────────────────────
 
 class _SiteTile extends StatelessWidget {
-  const _SiteTile({required this.site, required this.onSelect});
+  const _SiteTile({
+    required this.site,
+    required this.onSelect,
+    this.query = '',
+    this.label,
+    this.icon = Icons.language_rounded,
+  });
   final String               site;
   final ValueChanged<String> onSelect;
+  final String               query; // parte a resaltar
+  final String?              label; // texto alternativo (p. ej. "Usar «x»")
+  final IconData             icon;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap:        () => onSelect(site),
-    borderRadius: BorderRadius.circular(10),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      child: Row(children: [
-        const Icon(Icons.bolt_rounded, size: 14, color: AppTheme.inkMid),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(site,
-            style: const TextStyle(
-              fontFamily: AppTheme.fontMono, fontSize: 13,
-              color: AppTheme.scaffoldLight, letterSpacing: 0.5,
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final base = TextStyle(
+      fontFamily: AppTheme.fontMono, fontSize: 14,
+      color: c.ink, letterSpacing: 0.3,
+      fontFeatures: AppTheme.monoFeatures,
+    );
+    final text = label ?? site;
+    final at = query.isEmpty ? -1 : text.indexOf(query);
+    return InkWell(
+      onTap:        () => onSelect(site),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        child: Row(children: [
+          Container(
+            width: 30, height: 30,
+            decoration: BoxDecoration(
+              color: c.inkSurface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: c.inkBorder),
             ),
-            overflow: TextOverflow.ellipsis,
+            child: Icon(icon, size: 15, color: c.inkMid),
           ),
-        ),
-        Text('.${_tld(site)}',
-          style: const TextStyle(
-            fontFamily: AppTheme.fontMono, fontSize: 11,
-            color: AppTheme.inkLight,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text.rich(
+              at < 0
+                  ? TextSpan(text: text, style: base.copyWith(
+                      color: query.isEmpty ? c.ink : c.inkMid))
+                  : TextSpan(style: base.copyWith(color: c.inkMid), children: [
+                      TextSpan(text: text.substring(0, at)),
+                      TextSpan(text: query,
+                          style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                      TextSpan(text: text.substring(at + query.length)),
+                    ]),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-      ]),
-    ),
-  );
-
-  String _tld(String s) {
-    const tlds = {
-      'github': 'com', 'gitlab': 'com', 'google': 'com', 'gmail': 'com',
-      'youtube': 'com', 'amazon': 'com', 'microsoft': 'com', 'apple': 'com',
-      'wikipedia': 'org', 'wikimedia': 'org', 'wiktionary': 'org',
-      'archive': 'org', 'lichess': 'org', 'chess': 'com',
-      'bi': 'com.gt', 'banrural': 'com.gt', 'gandt': 'com.gt', 'gyt': 'com.gt',
-      'bam': 'com.gt', 'promerica': 'com.gt', 'bac': 'credomatic.com',
-      'bancolombia': 'com', 'interbanco': 'com', 'nequi': 'com.co', 'davivienda': 'com',
-      'unlurk': 'io', 'jwt': 'io', 'cyberchef': 'io', 'pub': 'dev', 'flutter': 'dev',
-    };
-    return tlds[s] ?? 'com';
+          Icon(Icons.north_west_rounded, size: 14, color: c.inkMid.withAlpha(160)),
+        ]),
+      ),
+    );
   }
 }

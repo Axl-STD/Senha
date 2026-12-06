@@ -1,6 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/app_theme.dart';
+
+/// Vibración ligera de confirmación (solo Android/iOS).
+void kfLightHaptic() {
+  if (kIsWeb) return;
+  if (defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS) {
+    HapticFeedback.lightImpact();
+  }
+}
 
 // ─── KeyForge Secure Text Field ──────────────────────────────────────────────
 
@@ -82,8 +92,9 @@ class _KfTextFieldState extends State<KfTextField> {
           icon: Icon(
             _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             size: 18,
-            color: AppTheme.inkMid,
+            color: context.c.inkMid,
           ),
+          visualDensity: VisualDensity.compact,
           onPressed: () => setState(() => _obscured = !_obscured),
         ),
       );
@@ -105,11 +116,12 @@ class _KfTextFieldState extends State<KfTextField> {
       readOnly:     widget.readOnly,
       inputFormatters: widget.inputFormatters,
       maxLines:     _obscured ? 1 : widget.maxLines,
-      style: widget.style ?? const TextStyle(
-        fontFamily:   AppTheme.fontMono,
-        fontSize:     14,
-        color:        AppTheme.scaffoldLight,
-        letterSpacing: 0.5,
+      style: widget.style ?? TextStyle(
+        fontFamily:    AppTheme.fontMono,
+        fontSize:      15,
+        color:         context.c.ink,
+        letterSpacing: 0.3,
+        fontFeatures:  AppTheme.monoFeatures,
       ),
       decoration: InputDecoration(
         labelText: widget.label.isEmpty ? null : widget.label,
@@ -129,14 +141,15 @@ class KfSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily:    AppTheme.fontMono,
-          fontSize:      10,
-          letterSpacing: 2.0,
-          color:         AppTheme.inkMid,
+          fontSize:      11,
+          fontWeight:    FontWeight.w500,
+          letterSpacing: 1.4,
+          color:         context.c.inkMid,
         ),
       ),
     );
@@ -152,41 +165,74 @@ class KfWitnessBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
+    final ready = !witnessId.startsWith('[-'); // '[------]' = aún sin calcular
+    final valueStyle = TextStyle(
+      fontFamily:    AppTheme.fontMono,
+      fontSize:      13,
+      fontWeight:    FontWeight.w700,
+      letterSpacing: 1.5,
+      color:         c.ink,
+      fontFeatures:  const [FontFeature.tabularFigures(), FontFeature('zero')],
+    );
+    // Pastilla: punto de estado · etiqueta · [valor]
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color:        AppTheme.inkSurface,
-        borderRadius: BorderRadius.circular(8),
-        border:       const Border.fromBorderSide(BorderSide(color: AppTheme.inkBorder)),
+        color:        c.inkDeep,
+        borderRadius: BorderRadius.circular(16),
+        border:       Border.fromBorderSide(BorderSide(color: c.inkBorder)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '$label: ',
-            style: const TextStyle(
-              fontFamily: AppTheme.fontMono,
-              fontSize:   11,
-              color:      AppTheme.inkLight,
+          Container(
+            width: 6, height: 6,
+            decoration: BoxDecoration(
+              color: ready ? c.accentGreen : c.inkMid,
+              shape: BoxShape.circle,
             ),
           ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily:    AppTheme.fontMono,
+                fontSize:      10.5,
+                fontWeight:    FontWeight.w500,
+                letterSpacing: 1.2,
+                color:         c.inkMid,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
-            child: Text(
-              witnessId,
+            child: Text.rich(
               key: ValueKey(witnessId),
-              style: const TextStyle(
-                fontFamily:    AppTheme.fontMono,
-                fontSize:      12,
-                color:         AppTheme.accentAmber,
-                letterSpacing: 1.5,
-                fontWeight:    FontWeight.w700,
-              ),
+              _bracketed(witnessId, c),
+              style: valueStyle,
             ),
           ),
         ],
       ),
     );
+  }
+
+  // Corchetes en inkMid, contenido en ink
+  static TextSpan _bracketed(String id, SenhaColors c) {
+    final inner = id.startsWith('[') && id.endsWith(']') && id.length >= 2;
+    if (!inner) return TextSpan(text: id);
+    final bracket = TextStyle(color: c.inkMid);
+    return TextSpan(children: [
+      TextSpan(text: '[', style: bracket),
+      TextSpan(text: id.substring(1, id.length - 1)),
+      TextSpan(text: ']', style: bracket),
+    ]);
   }
 }
 
@@ -202,9 +248,9 @@ class KfCard extends StatelessWidget {
     return Container(
       padding:     padding ?? const EdgeInsets.all(16),
       decoration:  BoxDecoration(
-        color:        AppTheme.inkSurface,
-        borderRadius: BorderRadius.circular(12),
-        border:       const Border.fromBorderSide(BorderSide(color: AppTheme.inkBorder)),
+        color:        context.c.inkSurface,
+        borderRadius: BorderRadius.circular(16),
+        border:       Border.fromBorderSide(BorderSide(color: context.c.inkBorder)),
       ),
       child: child,
     );
@@ -231,17 +277,18 @@ class KfLanguageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
     return InkWell(
       onTap:        onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding:  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        duration: const Duration(milliseconds: 160),
+        padding:  const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.accentAmber.withAlpha(30) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          color: isSelected ? c.accentAmber.withAlpha(14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
           border: Border.fromBorderSide(BorderSide(
-            color: isSelected ? AppTheme.accentAmber : AppTheme.inkBorder,
+            color: isSelected ? c.accentAmber : c.inkBorder,
             width: isSelected ? 1.5 : 1,
           )),
         ),
@@ -249,18 +296,32 @@ class KfLanguageTile extends StatelessWidget {
           children: [
             Text(emoji, style: const TextStyle(fontSize: 22)),
             const SizedBox(width: 14),
-            Text(
-              name,
-              style: TextStyle(
-                fontFamily:  AppTheme.fontDisplay,
-                fontSize:    15,
-                fontWeight:  isSelected ? FontWeight.w500 : FontWeight.w300,
-                color:       isSelected ? AppTheme.accentAmber : AppTheme.scaffoldLight,
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily:  AppTheme.fontDisplay,
+                  fontSize:    15,
+                  fontWeight:  isSelected ? FontWeight.w600 : FontWeight.w400,
+                  color:       c.ink,
+                ),
               ),
             ),
-            const Spacer(),
             if (isSelected)
-              const Icon(Icons.check_circle_rounded, color: AppTheme.accentAmber, size: 18),
+              Icon(Icons.check_circle_rounded, color: c.accentAmber, size: 18)
+            else
+              Text(
+                code.toUpperCase(),
+                style: TextStyle(
+                  fontFamily:    AppTheme.fontMono,
+                  fontSize:      10.5,
+                  fontWeight:    FontWeight.w500,
+                  letterSpacing: 1.2,
+                  color:         c.inkMid,
+                ),
+              ),
           ],
         ),
       ),

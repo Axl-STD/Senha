@@ -5,6 +5,9 @@ import '../../core/crypto_engine.dart';
 
 enum GenerationState { idle, generating, done, error }
 
+/// Entradas que determinan la contraseña (clave de la caché de derivación).
+typedef _Inputs = (String master, String pin, String site, String email, int version, OutputProfile profile);
+
 /// Business logic for the Main screen.
 /// Kept separate from the UI widget.
 class MainController extends ChangeNotifier {
@@ -34,11 +37,27 @@ class MainController extends ChangeNotifier {
   Timer? _clipboardTimer;
   Timer? _witnessDebounce;
 
+  // ── Pre-cálculo especulativo ──────────────────────────────────────────────
+  // Cuando las entradas son válidas y quedan estables, se deriva en segundo
+  // plano y se guarda el Future en memoria: al pulsar "generar" con las
+  // mismas entradas el resultado es inmediato. Nada se muestra hasta pulsar.
+  Timer? _precomputeDebounce;
+  _Inputs? _cachedKey;
+  Future<DerivedPassword>? _cached;
+  bool _speculating       = false; // máximo 1 derivación especulativa en vuelo
+  bool _speculationQueued = false; // solo se encola la última
+  bool _disposed          = false;
+  _Inputs? _shownKey;              // entradas de la contraseña visible
+
   MainController() {
     // Update witness ID whenever site, email or version changes
     siteCtrl.addListener(_onContextChanged);
     emailCtrl.addListener(_onContextChanged);
     versionCtrl.addListener(_onContextChanged);
+
+    for (final c in [masterCtrl, pinCtrl, siteCtrl, emailCtrl, versionCtrl]) {
+      c.addListener(_onInputsChanged);
+    }
 
     // Normalize on blur
     siteFocus.addListener(_onSiteFocusChange);
@@ -65,8 +84,91 @@ class MainController extends ChangeNotifier {
       emailCtrl.text,
       currentVersion,
     );
+    if (_disposed) return;
     witnessId = id;
     notifyListeners();
+  }
+
+  // ─── Pre-cálculo ──────────────────────────────────────────────────────────
+
+  _Inputs get _currentInputs => (
+        masterCtrl.text,
+        pinCtrl.text,
+        siteCtrl.text.trim().toLowerCase(),
+        emailCtrl.text.trim().toLowerCase(),
+        currentVersion,
+        selectedProfile,
+      );
+
+  void _onInputsChanged() {
+    final current = _currentInputs;
+    // La contraseña visible ya no corresponde a las entradas: se oculta
+    if (_shownKey != null && _shownKey != current) {
+      _shownKey     = null;
+      outputCtrl.clear();
+      outputVisible = false;
+      state         = GenerationState.idle;
+      notifyListeners();
+    }
+    // Resultado obsoleto: se descarta (no guardar contraseñas que ya no aplican)
+    if (_cachedKey != null && _cachedKey != current) {
+      _cachedKey = null;
+      _cached    = null;
+    }
+    _precomputeDebounce?.cancel();
+    _precomputeDebounce = Timer(const Duration(milliseconds: 400), _startPrecompute);
+  }
+
+  /// Hay una derivación terminada en caché para las entradas actuales.
+  @visibleForTesting
+  bool get isPrecomputeReady => !_speculating && _cached != null && _cachedKey == _currentInputs;
+
+  void _startPrecompute() {
+    if (_disposed || !canGenerate || _cachedKey == _currentInputs) return;
+    if (_speculating) {
+      _speculationQueued = true;
+      return;
+    }
+    _speculating = true;
+    _derivationFor(_currentInputs).then<void>((_) {}, onError: (_) {}).whenComplete(() {
+      _speculating = false;
+      if (_speculationQueued) {
+        _speculationQueued = false;
+        _startPrecompute();
+      }
+    });
+  }
+
+  /// Devuelve la derivación en caché para [key] o lanza una nueva.
+  Future<DerivedPassword> _derivationFor(_Inputs key) {
+    final cached = _cached;
+    if (cached != null && _cachedKey == key) return cached;
+
+    final f = CryptoEngine.derive(
+      masterPassword: key.$1,
+      pin:            key.$2,
+      site:           key.$3,
+      email:          key.$4,
+      version:        key.$5,
+      profile:        key.$6,
+    );
+    _cachedKey = key;
+    _cached    = f;
+    // Un fallo no se queda en caché: el siguiente intento vuelve a derivar
+    f.then<void>((_) {}, onError: (_) {
+      if (identical(_cached, f)) {
+        _cachedKey = null;
+        _cached    = null;
+      }
+    });
+    return f;
+  }
+
+  void _clearPrecompute() {
+    _precomputeDebounce?.cancel();
+    _cachedKey         = null;
+    _cached            = null;
+    _speculationQueued = false;
   }
 
   // ─── Blur normalization ───────────────────────────────────────────────────
@@ -113,6 +215,7 @@ class MainController extends ChangeNotifier {
   void selectProfile(OutputProfile profile) {
     if (selectedProfile == profile) return;
     selectedProfile = profile;
+    _shownKey       = null;
 
     // If there's already output, regenerate silently
     if (state == GenerationState.done) {
@@ -120,6 +223,7 @@ class MainController extends ChangeNotifier {
       outputVisible = false;
       state = GenerationState.idle;
     }
+    _onInputsChanged();
     notifyListeners();
   }
 
@@ -145,24 +249,28 @@ class MainController extends ChangeNotifier {
     outputVisible = false;
     notifyListeners();
 
+    final key = _currentInputs;
     try {
-      // Minimum visual delay so the animation feels meaningful (300ms)
+      // Reutiliza el pre-cálculo si las entradas coinciden. Retardo mínimo
+      // de 120 ms solo para que la animación no parpadee.
       final results = await Future.wait([
-        CryptoEngine.derive(
-          masterPassword: masterCtrl.text,
-          pin:            pinCtrl.text,
-          site:           siteCtrl.text.trim().toLowerCase(),
-          email:          emailCtrl.text.trim().toLowerCase(),
-          profile:        selectedProfile,
-          version:        currentVersion,
-        ),
-        Future<void>.delayed(const Duration(milliseconds: 300)),
+        _derivationFor(key),
+        Future<void>.delayed(const Duration(milliseconds: 120)),
       ]);
+      if (_disposed) return;
+      // Las entradas cambiaron mientras se calculaba: no mostrar un resultado viejo
+      if (key != _currentInputs) {
+        state = GenerationState.idle;
+        notifyListeners();
+        return;
+      }
 
       final derived  = results[0] as DerivedPassword;
       outputCtrl.text = derived.password;
       state           = GenerationState.done;
+      _shownKey       = key;
     } catch (e) {
+      if (_disposed) return;
       errorMessage = 'Error: ${e.toString()}';
       state        = GenerationState.error;
     }
@@ -183,6 +291,7 @@ class MainController extends ChangeNotifier {
     if (outputCtrl.text.isEmpty) return;
 
     await Clipboard.setData(ClipboardData(text: outputCtrl.text));
+    if (_disposed) return;
     showCopiedFeedback = true;
     notifyListeners();
 
@@ -191,6 +300,7 @@ class MainController extends ChangeNotifier {
 
     // Reset "copied" feedback after 2s
     Timer(const Duration(seconds: 2), () {
+      if (_disposed) return;
       showCopiedFeedback = false;
       notifyListeners();
     });
@@ -215,7 +325,9 @@ class MainController extends ChangeNotifier {
     state         = GenerationState.idle;
     witnessId     = '[------]';
     errorMessage  = null;
+    _shownKey     = null;
     _clipboardTimer?.cancel();
+    _clearPrecompute();
     notifyListeners();
   }
 
@@ -223,6 +335,8 @@ class MainController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _clearPrecompute();
     _clipboardTimer?.cancel();
     _witnessDebounce?.cancel();
     masterCtrl.dispose();

@@ -34,7 +34,7 @@
     "profile_legacy": "Legacy",
     "generating": "Calculando...",
     "help_tooltip": "Cómo funciona",
-    "language_tooltip": "Cambiar idioma",
+    "preferences_tooltip": "Preferencias",
     "fill_all_fields": "Completa todos los campos",
     "pin_hint": "Mínimo 4 dígitos",
     "credentials": "Credenciales",
@@ -43,7 +43,9 @@
     "site_hint": "google, github, netflix...",
     "site_no_url": "Sin .com, http ni www — solo el nombre",
     "site_search_hint": "Buscar sitio...",
-    "site_search_footer": "Usa la barra de búsqueda para encontrar el sitio",
+    "site_popular": "Populares",
+    "site_all": "Todos los sitios",
+    "site_use_typed": "Usar «{}»",
     "app_title": "Senha",
     "version": "Versión"
   },
@@ -76,6 +78,7 @@
     "back": "Volver"
   },
   "vault": {
+    "unreadable": "No se pudo leer el Vault en este dispositivo. No se ha borrado nada.",
     "tooltip": "Vault",
     "title": "Vault",
     "welcome_description": "Vault es una extensión de Senha que permite agrupar y guardar como puntos de acceso rápido información asociada al contexto de cualquier contraseña que necesites generar.",
@@ -100,6 +103,7 @@
     "export_success": "Vault exportado correctamente",
     "import_success": "Contextos importados",
     "import_error": "No se pudo importar el archivo",
+    "import_local_unreadable": "No se pudo leer el Vault de este dispositivo. No se importó nada para no sobrescribirlo.",
     "help_page_title": "Cómo funciona Vault",
     "help_what_title": "¿Qué es Vault?",
     "help_what_body": "Vault es una extensión opcional de Senha. No calcula contraseñas ni reemplaza la fórmula de Senha: solo guarda accesos directos (sitio, usuario y versión) para que no tengas que volver a escribirlos cada vez.",
@@ -113,6 +117,25 @@
     "help_export_body": "Puedes exportar tus contextos como un archivo cifrado (.senhavault) que solo Senha puede leer, para respaldarlos o llevarlos a otro dispositivo, e importarlo de vuelta cuando lo necesites.",
     "help_optional_note": "Recuerda: Vault es completamente opcional. Puedes usar Senha sin activarlo nunca. Si vas a usar Vault, te recomendamos usar un gestor de bloqueo de aplicaciones para proteger Senha.",
     "export_error": "No se pudo exportar el archivo",
-    "export_empty": "No hay contextos para exportar. Agrega al menos uno."
+    "export_empty": "No hay contextos para exportar. Agrega al menos uno.",
+    "cancel": "Cancelar",
+    "import_title": "Importar Vault",
+    "import_files": "Archivos",
+    "import_new": "Nuevos",
+    "import_updated": "Actualizados",
+    "import_unchanged": "Sin cambios",
+    "import_failed": "No se pudieron leer: {files}",
+    "import_merge": "Fusionar",
+    "import_merge_hint": "Recomendado. Añade lo nuevo y conserva la versión más reciente de cada contexto. No borra nada.",
+    "import_replace": "Reemplazar todo",
+    "import_replace_hint": "Borra los contextos de este dispositivo y deja solo los importados.",
+    "import_replace_disabled": "Para reemplazar, todos los archivos deben poder leerse. Quita los que fallaron o usa Fusionar.",
+    "import_replace_confirm_title": "¿Reemplazar todo el Vault?",
+    "import_replace_confirm_body": "Se borrarán todos los contextos guardados en este dispositivo ({count}) y se sustituirán por los importados ({incoming}). Esta acción no se puede deshacer.",
+    "import_merged_result": "Fusión completada · Nuevos: {added} · Actualizados: {updated}",
+    "import_replaced_result": "Vault reemplazado · Contextos: {count}"
+  },
+  "theme": {
+    "title": "Tema"
   }
 }

@@ -1,7 +1,6 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:lottie/lottie.dart';
 import '../../core/app_router.dart';
 import '../../core/app_theme.dart';
 
@@ -11,13 +10,20 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+// Logo estático (blanco sobre transparente, 480 px = 3x de 160 dp)
+const String _kSplashArt = 'assets/icons/senha_splash.webp';
+
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
+  // Se resuelve en paralelo con la animación de entrada. Si falla la lectura
+  // de preferencias, se arranca por la intro en vez de quedarse bloqueado.
+  final Future<String> _destination =
+      AppRouter.getInitialDestination().catchError((_) => AppRoutes.intro);
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<double> _scale;
 
-  // ── Slide-up independiente por elemento (no toca el Lottie) ───────────────
+  // ── Slide-up independiente por elemento (no toca el logo) ────────────
   late final Animation<double> _titleSlide;
   late final Animation<double> _titleFade;
   late final Animation<double> _taglineSlide;
@@ -68,18 +74,22 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _controller, curve: const Interval(0.65, 1.0, curve: Curves.easeOut),
     );
 
-    Timer(const Duration(milliseconds: 5000), _navigate);
-
     // Arrancar en el primer frame disponible — evita el frame en negro/quieto
     // que se percibe si forward() corre antes de que haya algo pintado.
+    // Se navega cuando terminan la entrada (~1.2 s) Y el destino.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.forward();
+      if (mounted) _controller.forward().then((_) => _navigate());
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage(_kSplashArt), context);
+  }
+
   Future<void> _navigate() async {
-    if (!mounted) return;
-    final destination = await AppRouter.getInitialDestination();
+    final destination = await _destination;
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(destination);
   }
@@ -92,8 +102,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+    // Splash fijo en Breu, sea cual sea el tema: continuidad con el splash
+    // nativo #0A0A0B. El cambio a un tema claro ocurre en el fundido de salida.
+    final c = AppThemeId.breu.palette.colors;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyle(AppThemeId.breu.palette),
+      child: Scaffold(
+      backgroundColor: c.scaffold,
       body: Center(
         child: FadeTransition(
           opacity: _opacity,
@@ -102,20 +117,27 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _LottieOrFallback(controller: _controller),
+                Image.asset(
+                  _kSplashArt,
+                  color: c.ink, // logo blanco teñido con la tinta
+                  width: 160, height: 160,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, __, ___) => const SizedBox(width: 160, height: 160),
+                ),
                 const SizedBox(height: 32),
                 _SlideUp(
                   slide: _titleSlide,
                   fade:  _titleFade,
                   child: ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [AppTheme.accentAmber, Color.fromARGB(255, 112, 112, 112)],
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: [c.ink, c.inkMid],
                     ).createShader(bounds),
                     child: Text(
                       'Senha',
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
                         fontFamily: AppTheme.fontBrand,
-                        color: Colors.white,
+                        color: Colors.white, // fijo: máscara del degradado
                         fontSize: 40,
                         letterSpacing: -1.5,
                       ),
@@ -128,10 +150,10 @@ class _SplashScreenState extends State<SplashScreen>
                   fade:  _taglineFade,
                   child: Text(
                     'splash.tagline'.tr(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontMono,
                       fontSize: 13,
-                      color: AppTheme.inkMid,
+                      color: c.inkMid,
                       letterSpacing: 1.5,
                     ),
                   ),
@@ -143,9 +165,9 @@ class _SplashScreenState extends State<SplashScreen>
                   child: SizedBox(
                     width: 100,
                     child: LinearProgressIndicator(
-                      backgroundColor: AppTheme.inkBorder,
+                      backgroundColor: c.inkBorder,
                       valueColor:
-                          const AlwaysStoppedAnimation<Color>(AppTheme.accentAmber),
+                          AlwaysStoppedAnimation<Color>(c.accentAmber),
                       borderRadius: BorderRadius.circular(4),
                       minHeight: 2,
                     ),
@@ -155,6 +177,7 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -179,44 +202,6 @@ class _SlideUp extends StatelessWidget {
         ),
       ),
       child: child,
-    );
-  }
-}
-
-class _LottieOrFallback extends StatefulWidget {
-  final Animation<double> controller; // Recibe el controlador padre
-
-  const _LottieOrFallback({required this.controller});
-
-  @override
-  State<_LottieOrFallback> createState() => _LottieOrFallbackState();
-}
-
-class _LottieOrFallbackState extends State<_LottieOrFallback> {
-  // Precarga la composición — evita el delay de decodificar el JSON
-  // justo cuando la animación padre ya está corriendo.
-  final _composition = AssetLottie('assets/animations/splash_key.json').load();
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<LottieComposition>(
-      future: _composition,
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          // Placeholder del mismo tamaño — sin parpadeo de layout
-          return const SizedBox(width: 160, height: 160);
-        }
-        return Lottie(
-          composition: snapshot.data,
-          width: 160,
-          height: 160,
-          fit: BoxFit.contain,
-          repeat: false,
-          delegates: LottieDelegates(
-            text: (initialText) => initialText,
-          ),
-        );
-      },
     );
   }
 }

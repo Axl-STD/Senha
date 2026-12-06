@@ -8,7 +8,7 @@
 PRODUCT_NAME = senha
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.senha
+PRODUCT_BUNDLE_IDENTIFIER = io.github.axlstd.senha
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 io.github.axlstd. All rights reserved.

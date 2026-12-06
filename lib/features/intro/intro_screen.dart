@@ -17,6 +17,14 @@ const _kLanguages = [
   _LangOption(emoji: '🇧🇩', name: 'বাংলা',       locale: Locale('bn')),
   _LangOption(emoji: '🇯🇵', name: '日本語',      locale: Locale('ja')),
   _LangOption(emoji: '🇰🇷', name: '한국어',      locale: Locale('ko')),
+  _LangOption(emoji: '🇩🇪', name: 'Deutsch',   locale: Locale('de')),
+  _LangOption(emoji: '🇮🇹', name: 'Italiano',  locale: Locale('it')),
+  _LangOption(emoji: '🇹🇷', name: 'Türkçe',    locale: Locale('tr')),
+  _LangOption(emoji: '🇮🇩', name: 'Bahasa Indonesia', locale: Locale('id')),
+  _LangOption(emoji: '🇻🇳', name: 'Tiếng Việt', locale: Locale('vi')),
+  _LangOption(emoji: '🇵🇱', name: 'Polski',    locale: Locale('pl')),
+  _LangOption(emoji: '🇺🇦', name: 'Українська', locale: Locale('uk')),
+  _LangOption(emoji: '🇳🇱', name: 'Nederlands', locale: Locale('nl')),
 ];
 
 class IntroScreen extends StatefulWidget {
@@ -27,7 +35,8 @@ class IntroScreen extends StatefulWidget {
 
 class _IntroScreenState extends State<IntroScreen>
     with SingleTickerProviderStateMixin {
-  Locale _selected = const Locale('es');
+  // Arranca con el idioma activo (el del dispositivo si está soportado)
+  late Locale _selected = context.locale;
   String _searchQuery = '';
   late final AnimationController _btnCtrl;
   late final Animation<double> _btnPulse;
@@ -70,7 +79,7 @@ class _IntroScreenState extends State<IntroScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       body: KfConstrainedPage(
         child: SafeArea(
         child: Padding(
@@ -83,7 +92,7 @@ class _IntroScreenState extends State<IntroScreen>
                 'Senha',
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                   fontFamily: AppTheme.fontBrand,
-                  color: AppTheme.accentAmber,
+                  color: context.c.ink,
                   fontSize: 32,
                   letterSpacing: -1,
                 ),
@@ -94,23 +103,23 @@ class _IntroScreenState extends State<IntroScreen>
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(color: AppTheme.inkLight),
+                    ?.copyWith(color: context.c.inkLight),
               ),
               const SizedBox(height: 24),
               KfCard(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.info_outline_rounded,
-                        color: AppTheme.accentAmber, size: 20),
+                    Icon(Icons.info_outline_rounded,
+                        color: context.c.inkMid, size: 20),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'intro.description'.tr(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontDisplay,
                           fontSize: 14,
-                          color: AppTheme.inkLight,
+                          color: context.c.inkLight,
                           height: 1.6,
                         ),
                       ),
@@ -122,15 +131,17 @@ class _IntroScreenState extends State<IntroScreen>
               KfSectionLabel('intro.select_language'.tr()),
               TextField(
                 onChanged: (v) => setState(() => _searchQuery = v),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontMono,
-                  fontSize: 14,
-                  color: AppTheme.scaffoldLight,
+                  fontSize: 15,
+                  color: context.c.ink,
+                  letterSpacing: 0.3,
+                  fontFeatures: AppTheme.monoFeatures,
                 ),
                 decoration: InputDecoration(
                   hintText: 'intro.search_lang'.tr(),
                   prefixIcon:
-                      const Icon(Icons.search, size: 18, color: AppTheme.inkMid),
+                      Icon(Icons.search_rounded, size: 18, color: context.c.inkMid),
                 ),
               ),
               const SizedBox(height: 12),
@@ -191,12 +202,12 @@ class _TranslucentButtonState extends State<_TranslucentButton> {
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: const Border.fromBorderSide(
-            BorderSide(color: AppTheme.accentAmber, width: 1.5),
+          border: Border.fromBorderSide(
+            BorderSide(color: context.c.accentAmber, width: 1.5),
           ),
           color: _pressed
-              ? AppTheme.accentAmber.withAlpha(60)
-              : AppTheme.accentAmber.withAlpha(25),
+              ? context.c.accentAmber.withAlpha(60)
+              : context.c.accentAmber.withAlpha(25),
         ),
         child: Center(
           child: Row(
@@ -204,17 +215,17 @@ class _TranslucentButtonState extends State<_TranslucentButton> {
             children: [
               Text(
                 widget.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontDisplay,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.accentAmber,
+                  color: context.c.ink, // texto en ink; borde e icono en acento
                   letterSpacing: 1.2,
                 ),
               ),
               const SizedBox(width: 10),
-              const Icon(Icons.arrow_forward_rounded,
-                  color: AppTheme.accentAmber, size: 18),
+              Icon(Icons.arrow_forward_rounded,
+                  color: context.c.accentAmber, size: 18),
             ],
           ),
         ),

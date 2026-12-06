@@ -1,9 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/app_router.dart';
 import '../../core/app_theme.dart';
-import '../../shared/layout.dart';
 
 class TutorialScreen extends StatefulWidget {
   const TutorialScreen({super.key});
@@ -35,6 +35,8 @@ class _TutorialScreenState extends State<TutorialScreen>
     _videoCtrl!.initialize().then((_) {
       if (!mounted) return;
       setState(() {});
+      // En web el autoplay con sonido está bloqueado por el navegador
+      if (kIsWeb) _videoCtrl!.setVolume(0);
       _videoCtrl!.play();
     }).catchError((_) {
       // Si el backend de video falla en esta plataforma, no tumbamos la
@@ -42,7 +44,9 @@ class _TutorialScreenState extends State<TutorialScreen>
       if (mounted) setState(() => _videoError = true);
     });
     _videoCtrl!.addListener(() {
-      if (_videoCtrl!.value.position >= _videoCtrl!.value.duration) {
+      // Antes de inicializar position y duration valen 0: no cuenta como fin
+      final v = _videoCtrl!.value;
+      if (v.isInitialized && !_videoFinished && v.position >= v.duration) {
         if (mounted) setState(() => _videoFinished = true);
       }
     });
@@ -80,72 +84,49 @@ class _TutorialScreenState extends State<TutorialScreen>
         if (!didPop) _goBack();
       },
       child: Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation:       0,
+        centerTitle:     true,
         leading: IconButton(
-          icon:    const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.inkMid),
+          icon:    Icon(Icons.arrow_back_ios_rounded, color: context.c.inkMid),
           onPressed: _goBack,
+        ),
+        // Título en la barra: todo el alto restante es para el video (9:16)
+        title: Text(
+          'tutorial.title'.tr(),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(letterSpacing: -0.2),
         ),
         actions: [
           TextButton(
             onPressed: _complete,
             child: Text(
               'tutorial.skip'.tr(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontMono,
-                color:      AppTheme.inkMid,
+                color:      context.c.inkMid,
                 fontSize:   13,
               ),
             ),
           ),
         ],
       ),
-      body: KfConstrainedPage(
+      body: SafeArea(
+        top: false,
         child: FadeTransition(
-        opacity: _fadeIn,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kContentPadding, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'tutorial.title'.tr(),
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  letterSpacing: -0.5,
-                ),
+          opacity: _fadeIn,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Center(
+              child: _VideoContainer(
+                controller: _videoCtrl,
+                hasError:   _videoError,
+                done:       _videoFinished || _videoError,
+                onStart:    _complete,
               ),
-
-              const SizedBox(height: 24),
-
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: _VideoContainer(controller: _videoCtrl, hasError: _videoError),
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              AnimatedOpacity(
-                opacity:  (_videoFinished || _videoError) ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 400),
-                child: AnimatedSlide(
-                  offset:   (_videoFinished || _videoError) ? Offset.zero : const Offset(0, 0.3),
-                  duration: const Duration(milliseconds: 400),
-                  curve:    Curves.easeOutCubic,
-                  child: ElevatedButton(
-                    onPressed: (_videoFinished || _videoError) ? _complete : null,
-                    child: Text('tutorial.start'.tr()),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-            ],
+            ),
           ),
-        ),
         ),
       ),
       ),
@@ -154,25 +135,87 @@ class _TutorialScreenState extends State<TutorialScreen>
 }
 
 class _VideoContainer extends StatelessWidget {
-  const _VideoContainer({this.controller, this.hasError = false});
+  const _VideoContainer({
+    required this.controller,
+    required this.hasError,
+    required this.done,
+    required this.onStart,
+  });
   final VideoPlayerController? controller;
   final bool hasError;
+  final bool done;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    if (hasError) {
-      return const Center(
-        child: Icon(Icons.movie_filter_outlined, size: 48, color: AppTheme.inkMid),
-      );
-    }
-    if (controller != null && controller!.value.isInitialized) {
-      return AspectRatio(
-        aspectRatio: controller!.value.aspectRatio,
-        child: VideoPlayer(controller!),
-      );
-    }
-    return const Center(
-      child: CircularProgressIndicator(color: AppTheme.accentAmber),
+    final ctrl  = controller;
+    final ready = ctrl != null && ctrl.value.isInitialized && !hasError;
+    // El mayor 9:16 que quepa en el hueco (alto en escritorio, ancho en móvil)
+    return AspectRatio(
+      aspectRatio: ready ? ctrl.value.aspectRatio : 9 / 16,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (ready)
+              GestureDetector(
+                // Tocar el video pausa/reanuda
+                onTap: () => ctrl.value.isPlaying ? ctrl.pause() : ctrl.play(),
+                child: VideoPlayer(ctrl),
+              )
+            else
+              ColoredBox(
+                color: context.c.inkSurface,
+                child: Center(
+                  child: hasError
+                      ? Icon(Icons.movie_filter_outlined, size: 48, color: context.c.inkMid)
+                      // Color del indicador: progressIndicatorTheme (acento)
+                      : const CircularProgressIndicator(),
+                ),
+              ),
+            if (ready)
+              ValueListenableBuilder<VideoPlayerValue>(
+                valueListenable: ctrl,
+                builder: (context, v, _) => IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity:  !v.isPlaying && !done ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                        child: Padding(
+                          padding: EdgeInsets.all(14),
+                          child: Icon(Icons.play_arrow_rounded, size: 36, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            // Al terminar, el botón aparece sobre el video (no reserva hueco)
+            Positioned(
+              left: 16, right: 16, bottom: 16,
+              child: IgnorePointer(
+                ignoring: !done,
+                child: AnimatedOpacity(
+                  opacity:  done ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 400),
+                  child: AnimatedSlide(
+                    offset:   done ? Offset.zero : const Offset(0, 0.3),
+                    duration: const Duration(milliseconds: 400),
+                    curve:    Curves.easeOutCubic,
+                    child: ElevatedButton(
+                      onPressed: done ? onStart : null,
+                      child: Text('tutorial.start'.tr()),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/vault_models.dart';
 import '../../core/vault_storage.dart';
 
-enum VaultLoadState { loading, ready }
+enum VaultLoadState { loading, ready, unreadable }
 
 /// Lógica de negocio de la pantalla principal de Vault, separada de la UI
 /// (mismo patrón que `MainController`).
@@ -34,13 +34,20 @@ class VaultController extends ChangeNotifier {
   Future<void> load() async {
     state = VaultLoadState.loading;
     notifyListeners();
-    _all = await VaultStorage.loadAll();
-    state = VaultLoadState.ready;
-    notifyListeners();
+    await reload();
   }
 
+  /// Si hay datos guardados que no se pueden leer (clave perdida, datos
+  /// corruptos) se marca [VaultLoadState.unreadable] en vez de mostrar un
+  /// Vault vacío que invitaría a sobrescribirlos.
   Future<void> reload() async {
-    _all = await VaultStorage.loadAll();
+    try {
+      _all = await VaultStorage.loadAllStrict();
+      state = VaultLoadState.ready;
+    } catch (_) {
+      _all = [];
+      state = VaultLoadState.unreadable;
+    }
     notifyListeners();
   }
 
@@ -66,14 +73,17 @@ class VaultController extends ChangeNotifier {
 
   Future<void> upsert(VaultContext ctx) async {
     final idx = _all.indexWhere((c) => c.id == ctx.id);
-    _all = idx == -1 ? [ctx, ..._all] : (List.of(_all)..[idx] = ctx);
-    await VaultStorage.saveAll(_all);
+    final next = idx == -1 ? [ctx, ..._all] : (List.of(_all)..[idx] = ctx);
+    // Solo se actualiza la lista si el guardado tuvo éxito
+    await VaultStorage.saveAll(next);
+    _all = next;
     notifyListeners();
   }
 
   Future<void> delete(String id) async {
-    _all = _all.where((c) => c.id != id).toList();
-    await VaultStorage.saveAll(_all);
+    final next = _all.where((c) => c.id != id).toList();
+    await VaultStorage.saveAll(next);
+    _all = next;
     notifyListeners();
   }
 }

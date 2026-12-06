@@ -7,6 +7,7 @@ import '../../core/crypto_engine.dart';
 import '../../core/vault_models.dart';
 import '../../shared/widgets.dart';
 import '../../shared/site_field.dart';
+import '../../shared/sheet.dart';
 
 /// Resultado posible al cerrar la hoja.
 sealed class VaultSheetResult {}
@@ -31,26 +32,11 @@ Future<VaultSheetResult?> showVaultContextSheet(
   BuildContext context, {
   VaultContext? existing,
 }) {
-  return showModalBottomSheet<VaultSheetResult>(
-    context:            context,
-    backgroundColor:    AppTheme.inkSurface,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => Padding(
-      padding: MediaQuery.viewInsetsOf(ctx),
-      // Misma altura fija (mitad de pantalla) que usan el selector de
-      // idioma y el buscador de sitios — antes esta hoja se ajustaba solo
-      // al contenido y, al compartir un color casi idéntico al del fondo
-      // (inkSurface #111 sobre scaffoldDark #000), daba la sensación
-      // óptica de cubrir toda la pantalla.
-      child: SizedBox(
-        height: MediaQuery.of(ctx).size.height * 0.5,
-        child: SingleChildScrollView(
-          child: _VaultContextSheet(existing: existing),
-        ),
-      ),
+  return showSenhaSheet<VaultSheetResult>(
+    context,
+    builder: (ctx, scroll) => SingleChildScrollView(
+      controller: scroll,
+      child: _VaultContextSheet(existing: existing),
     ),
   );
 }
@@ -174,49 +160,41 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
 
   @override
   Widget build(BuildContext context) {
+    const iconBox = BoxConstraints.tightFor(width: 40, height: 40);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KfSheetHeader(
+              title: (_isEditing ? 'vault.context_title' : 'vault.add_context').tr(),
+              trailing: [
+                if (_isEditing && _readOnly) ...[
+                  IconButton(
+                    constraints: iconBox, padding: EdgeInsets.zero,
+                    tooltip: 'vault.delete'.tr(),
+                    icon: Icon(Icons.delete_outline_rounded,
+                        color: context.c.accentRed, size: 20),
+                    onPressed: _delete,
+                  ),
+                  IconButton(
+                    constraints: iconBox, padding: EdgeInsets.zero,
+                    tooltip: 'vault.edit'.tr(),
+                    icon: Icon(Icons.edit_outlined,
+                        color: context.c.inkMid, size: 20),
+                    onPressed: () => setState(() => _readOnly = false),
+                  ),
+                ],
+              ],
+            ),
+            Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.inkBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Text(
-                    (_isEditing ? 'vault.context_title' : 'vault.add_context').tr(),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Spacer(),
-                  if (_isEditing && _readOnly) ...[
-                    IconButton(
-                      tooltip: 'vault.delete'.tr(),
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: AppTheme.accentRed, size: 20),
-                      onPressed: _delete,
-                    ),
-                    IconButton(
-                      tooltip: 'vault.edit'.tr(),
-                      icon: const Icon(Icons.edit_outlined,
-                          color: AppTheme.inkMid, size: 20),
-                      onPressed: () => setState(() => _readOnly = false),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 16),
               IgnorePointer(
                 ignoring: _readOnly,
                 child: Opacity(
@@ -234,7 +212,6 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    flex: 3,
                     child: IgnorePointer(
                       ignoring: _readOnly,
                       child: Opacity(
@@ -251,8 +228,9 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    flex: 1,
+                  // Ancho fijo: a 320 dp con flex la etiqueta se cortaba
+                  SizedBox(
+                    width: 88,
                     child: IgnorePointer(
                       ignoring: _readOnly,
                       child: Opacity(
@@ -271,30 +249,26 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: KfWitnessBadge(
-                      witnessId: _witnessId,
-                      label:     'main.unique_id'.tr(),
-                    ),
+              // Apilados: en fila la insignia se truncaba a 320 dp
+              IgnorePointer(
+                ignoring: _readOnly,
+                child: Opacity(
+                  opacity: _readOnly ? 0.7 : 1,
+                  child: KfTextField(
+                    label:    'vault.name_label'.tr(),
+                    hint:     'vault.name_hint'.tr(),
+                    controller: _nameCtrl,
+                    readOnly: _readOnly,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: IgnorePointer(
-                      ignoring: _readOnly,
-                      child: Opacity(
-                        opacity: _readOnly ? 0.7 : 1,
-                        child: KfTextField(
-                          label:    'vault.name_label'.tr(),
-                          hint:     'vault.name_hint'.tr(),
-                          controller: _nameCtrl,
-                          readOnly: _readOnly,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: KfWitnessBadge(
+                  witnessId: _witnessId,
+                  label:     'main.unique_id'.tr(),
+                ),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -310,6 +284,8 @@ class _VaultContextSheetState extends State<_VaultContextSheet> {
               ),
             ],
           ),
+            ),
+          ],
         ),
       ),
     );
