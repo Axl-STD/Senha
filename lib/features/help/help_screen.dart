@@ -11,13 +11,10 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       appBar: AppBar(
-        backgroundColor: AppTheme.scaffoldDark,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.inkMid, size: 18),
+          icon: Icon(Icons.arrow_back_ios_rounded, color: context.c.inkMid, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text('help.title'.tr(),
@@ -32,23 +29,23 @@ class HelpScreen extends StatelessWidget {
             children: [
               KfEntrance(delay: const Duration(milliseconds: 80), dy: 50,
                 child: _HelpSection(
-                  icon: Icons.auto_awesome_rounded, iconColor: AppTheme.accentAmber,
+                  icon: Icons.auto_awesome_rounded, iconColor: context.c.accentAmber,
                   title: 'help.section_how'.tr(), body: 'help.body_how'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 260), dy: 50,
                 child: _HelpSection(
-                  icon: Icons.functions_rounded, iconColor: AppTheme.accentAmber,
+                  icon: Icons.functions_rounded, iconColor: context.c.accentAmber,
                   title: 'help.section_formula'.tr(), body: 'help.body_formula'.tr(), mono: true)),
               KfEntrance(delay: const Duration(milliseconds: 340), dy: 50,
                 child: _HelpSection(
-                  icon: Icons.badge_outlined, iconColor: AppTheme.accentGreen,
+                  icon: Icons.badge_outlined, iconColor: context.c.accentGreen,
                   title: 'help.section_witness'.tr(), body: 'help.body_witness'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 420), dy: 50,
                 child: _HelpSection(
-                  icon: Icons.tune_rounded, iconColor: AppTheme.accentAmber,
+                  icon: Icons.tune_rounded, iconColor: context.c.accentAmber,
                   title: 'help.section_profiles'.tr(), body: 'help.body_profiles'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 500), dy: 50,
                 child: _HelpSection(
-                  icon: Icons.security_rounded, iconColor: AppTheme.accentGreen,
+                  icon: Icons.security_rounded, iconColor: context.c.accentGreen,
                   title: 'help.section_security'.tr(), body: 'help.body_security'.tr())),
               const SizedBox(height: 8),
               KfEntrance(delay: const Duration(milliseconds: 580), dy: 40,
@@ -59,14 +56,6 @@ class HelpScreen extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pushNamed(AppRoutes.tutorial),
                   icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
                   label: Text('help.watch_tutorial_again'.tr()),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.inkLight,
-                    side: const BorderSide(color: AppTheme.inkBorder),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    textStyle: const TextStyle(
-                      fontFamily: AppTheme.fontMono, fontSize: 12, letterSpacing: 0.5,
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(height: 40),
@@ -97,14 +86,15 @@ class _HelpSection extends StatelessWidget {
           Row(children: [
             Icon(icon, color: iconColor, size: 18),
             const SizedBox(width: 10),
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontFamily: AppTheme.fontDisplay, color: AppTheme.scaffoldLight, fontWeight: FontWeight.w500, fontSize: 14)),
+            // Título de tarjeta: titleMedium (G 15 w600) en ink
+            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
           ]),
           const SizedBox(height: 10),
           Text(body, style: TextStyle(
             fontFamily: mono ? AppTheme.fontMono : AppTheme.fontDisplay,
-            fontSize: mono ? 12 : 14, color: AppTheme.inkLight,
-            height: 1.6, fontWeight: FontWeight.w400, letterSpacing: mono ? 0.3 : 0)),
+            fontSize: mono ? 13 : 14, color: context.c.inkLight,
+            height: 1.6, fontWeight: FontWeight.w400, letterSpacing: mono ? 0.2 : 0,
+            fontFeatures: mono ? AppTheme.monoFeatures : null)),
         ]),
       ),
     );
@@ -117,19 +107,19 @@ class _DeterministicBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: const Border.fromBorderSide(BorderSide(color: AppTheme.inkBorder)),
-        color: AppTheme.inkSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.fromBorderSide(BorderSide(color: context.c.inkBorder)),
+        color: context.c.inkDeep,
       ),
       child: Column(
         children: [
-          const Icon(Icons.all_inclusive_rounded, color: AppTheme.accentAmber, size: 28),
+          Icon(Icons.all_inclusive_rounded, color: context.c.accentAmber, size: 28),
           const SizedBox(height: 10),
           Text(
             'help.deterministic_badge_text'.tr(), // Carga la clave corregida del JSON
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.inkLight,
+                  color: context.c.inkLight,
                   height: 1.5,
                 ),
           ),

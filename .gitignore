@@ -31,6 +31,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android/build/
 /coverage/
 
 # Symbolication related
@@ -45,3 +46,7 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+# Local
+.claude/
+dist/

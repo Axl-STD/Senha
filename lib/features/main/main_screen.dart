@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lottie/lottie.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../core/app_router.dart';
 import '../../core/app_theme.dart';
@@ -10,6 +9,7 @@ import '../../core/vault_models.dart';
 import '../../shared/widgets.dart';
 import '../../shared/site_field.dart';
 import '../../shared/layout.dart';
+import '../../shared/sheet.dart';
 import 'main_controller.dart';
 
 class MainScreen extends StatefulWidget {
@@ -22,22 +22,32 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   late final MainController _ctrl;
   late final AnimationController _generateCtrl;
   late final AnimationController _resultCtrl;
-  Timer? _clipboardSnackTimer;
 
   // Se incrementa al volver de Vault para que Senha re-anime su entrada.
   int _entranceEpoch = 0;
 
-  // Widget estático (no depende del estado del controller): se construye
-  // una sola vez para evitar que Lottie se re-decodifique/re-anime en cada
-  // rebuild disparado por cada tecla presionada en los campos de texto.
-  late final Widget _idleAnimation = RepaintBoundary(
-    child: Lottie.asset(
-      'assets/animations/main_idle.json',
-      width: 90, height: 90,
-      errorBuilder: (_, __, ___) =>
-          const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 56),
-    ),
-  );
+  // La animación se cachea por color de tinta: así no se re-decodifica ni
+  // re-anima en cada rebuild por tecla, pero sí sigue al tema.
+  Color?  _idleInk;
+  Widget? _idle;
+  Widget _idleFor(Color ink) {
+    if (ink != _idleInk) {
+      _idleInk = ink;
+      _idle = RepaintBoundary(
+        child: Image.asset(
+          'assets/animations/main_idle.webp',
+          width: 90, height: 90,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          // Tinte barato (color filter en el paint, sin capa): conserva los
+          // dos tonos y en los temas claros el halo pasa a sombra suave
+          color: ink, colorBlendMode: BlendMode.modulate,
+          errorBuilder: (_, __, ___) => Icon(Icons.key_rounded, color: ink, size: 56),
+        ),
+      );
+    }
+    return _idle!;
+  }
 
   @override
   void initState() {
@@ -55,7 +65,6 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _clipboardSnackTimer?.cancel();
     _generateCtrl.dispose();
     _resultCtrl.dispose();
     _ctrl.removeListener(_onCtrl);
@@ -63,46 +72,10 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  Future<void> copy() async {
-    await _ctrl.copyToClipboard();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(
-        content: Row(children: [
-          const Icon(Icons.check_circle_outline_rounded, color: AppTheme.accentGreen, size: 18),
-          const SizedBox(width: 10),
-          Text('main.copied'.tr(), style: const TextStyle(fontFamily: AppTheme.fontMono)),
-        ]),
-        backgroundColor: AppTheme.inkSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: AppTheme.accentGreen),
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ));
-    _clipboardSnackTimer?.cancel();
-    _clipboardSnackTimer = Timer(const Duration(seconds: 30), () {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Row(children: [
-          const Icon(Icons.timer_outlined, color: AppTheme.accentAmber, size: 16),
-          const SizedBox(width: 10),
-          Text('main.clipboard_clear'.tr(),
-              style: const TextStyle(fontFamily: AppTheme.fontMono, fontSize: 12)),
-        ]),
-        backgroundColor: AppTheme.inkSurface,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-      ));
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       appBar: _buildAppBar(),
       body: KeyedSubtree(
         key: ValueKey(_entranceEpoch),
@@ -115,10 +88,10 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Lottie animation — untouched
+              // Animación idle (WebP animado)
               KfEntrance(
                 delay: const Duration(milliseconds: 80), dy: 30,
-                child: Center(child: _idleAnimation),
+                child: Center(child: _idleFor(context.c.ink)),
               ),
 
               const SizedBox(height: 12),
@@ -173,7 +146,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               // Block 2 — Context
               KfEntrance(
@@ -195,7 +168,6 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              flex: 3,
                               child: KfTextField(
                                 label:       'main.email'.tr(),
                                 hint:        'main.email_hint'.tr(),
@@ -206,8 +178,9 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Expanded(
-                              flex: 1,
+                            // Ancho fijo: a 320 dp con flex la etiqueta se cortaba
+                            SizedBox(
+                              width: 88,
                               child: KfTextField(
                                 label:       'main.version'.tr(),
                                 controller:  _ctrl.versionCtrl,
@@ -225,7 +198,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 20),
 
               // Witness + Profile selector — stacked vertically to avoid overflow
               KfEntrance(
@@ -237,7 +210,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                       witnessId: _ctrl.witnessId,
                       label:     'main.unique_id'.tr(),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: _ProfileSelector(
@@ -257,7 +230,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                 child: _buildGenerateButton(),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               // Output
               AnimatedSwitcher(
@@ -288,39 +261,40 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   }
 
   PreferredSizeWidget _buildAppBar() {
+    final c = context.c;
     return AppBar(
       key: ValueKey('bar$_entranceEpoch'),
       toolbarHeight: 64, // headroom para el ícono de marca 40x40
-      backgroundColor: AppTheme.scaffoldDark,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
       title: KfEntrance(dy: 12, child: Row(children: [
         Image.asset('assets/icons/senha.png', width: 40, height: 40,
+            color: c.ink, // logo blanco teñido con la tinta del tema
             errorBuilder: (_, __, ___) =>
-                const Icon(Icons.key_rounded, color: AppTheme.accentAmber, size: 40)),
+                Icon(Icons.key_rounded, color: c.ink, size: 40)),
         const SizedBox(width: 8),
         Text('main.app_title'.tr(),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontFamily: AppTheme.fontBrand, fontWeight: FontWeight.w600,
-              color: AppTheme.accentAmber, fontSize: 20)),
+              color: c.ink, fontSize: 20)),
       ])),
       actions: [
         KfEntrance(delay: const Duration(milliseconds: 60), dy: 12, child: IconButton(
           icon:    Image.asset('assets/icons/vault.png', width: 40, height: 40,
+              color: c.ink,
               errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.enhanced_encryption_outlined, size: 40)),
+                  Icon(Icons.enhanced_encryption_outlined, color: c.ink, size: 40)),
           tooltip: 'vault.tooltip'.tr(),
           onPressed: _openVault,
         )),
+        // Idioma + tema en un solo botón: deja aire al título a 360 dp
         KfEntrance(delay: const Duration(milliseconds: 120), dy: 12, child: IconButton(
-          icon:    const Icon(Icons.language_rounded, size: 20),
-          color:   AppTheme.inkMid,
-          tooltip: 'main.language_tooltip'.tr(),
-          onPressed: _showLanguageSheet,
+          icon:    const Icon(Icons.settings_outlined, size: 20),
+          color:   c.inkMid,
+          tooltip: 'main.preferences_tooltip'.tr(),
+          onPressed: () => showPreferencesSheet(context),
         )),
         KfEntrance(delay: const Duration(milliseconds: 180), dy: 12, child: IconButton(
           icon:    const Icon(Icons.info_outline_rounded, size: 20),
-          color:   AppTheme.inkMid,
+          color:   c.inkMid,
           tooltip: 'main.help_tooltip'.tr(),
           onPressed: () => Navigator.of(context).pushNamed(AppRoutes.help),
         )),
@@ -335,11 +309,15 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     return SizedBox(
       height: 52,
       child: ElevatedButton(
-        onPressed: canGen && !isGenning ? _ctrl.generate : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: canGen ? AppTheme.accentAmber : AppTheme.inkBorder,
-          foregroundColor: canGen ? AppTheme.inkDeep    : AppTheme.inkLight,
-        ),
+        // Mientras genera sigue "activo" (no gris) pero ignora pulsaciones
+        onPressed: canGen
+            ? (isGenning
+                ? () {}
+                : () {
+                    kfLightHaptic();
+                    _ctrl.generate();
+                  })
+            : null,
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           child: isGenning
@@ -347,8 +325,8 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                   key: const ValueKey('loading'),
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 16, height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.inkDeep)),
+                    SizedBox(width: 16, height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: context.c.onAccent)),
                     const SizedBox(width: 10),
                     Text('main.generating'.tr()),
                   ],
@@ -360,6 +338,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildOutputCard({Key? key}) {
+    final c = context.c;
     return KfCard(
       key: key,
       child: Column(
@@ -371,58 +350,46 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
                 'main.generated_password'.tr().toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontMono, fontSize: 10,
-                  letterSpacing: 2, color: AppTheme.inkMid,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontMono, fontSize: 11, fontWeight: FontWeight.w500,
+                  letterSpacing: 1.4, color: c.inkMid,
                 ),
               ),
             ),
             const SizedBox(width: 8),
+            // Pastilla de perfil: neutra, no compite con la contraseña
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color:        AppTheme.accentAmber.withAlpha(25),
-                borderRadius: BorderRadius.circular(6),
-                border: const Border.fromBorderSide(
-                    BorderSide(color: AppTheme.accentAmber)),
+                color:        c.inkDeep,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.fromBorderSide(BorderSide(color: c.inkBorder)),
               ),
               child: Text(
                 _profileLabel(_ctrl.selectedProfile),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontMono, fontSize: 10,
-                  color: AppTheme.accentAmber, letterSpacing: 1,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontMono, fontSize: 10.5, fontWeight: FontWeight.w500,
+                  color: c.inkLight, letterSpacing: 1.0,
                 ),
               ),
             ),
           ]),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Output field — manage visibility internally via StatefulBuilder
           _OutputField(
             controller: _ctrl.outputCtrl,
+            onCopy:     _ctrl.copyToClipboard, // incluye el borrado a los 30 s
           ),
-
-          const SizedBox(height: 8),
-          Row(children: [
-            const Icon(Icons.timer_outlined, size: 12, color: AppTheme.inkLight),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'main.clipboard_clear'.tr(),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontMono, fontSize: 10, color: AppTheme.inkLight),
-              ),
-            ),
-          ]),
         ],
       ),
     );
   }
 
   String _profileLabel(OutputProfile p) => switch (p) {
-    OutputProfile.standard   => 'ESTÁNDAR · 20',
-    OutputProfile.complex    => 'COMPLEJO · 64',
-    OutputProfile.legacy     => 'LEGACY · 8',
+    OutputProfile.standard   => '${'main.profile_standard'.tr().toUpperCase()} · 20',
+    OutputProfile.complex    => '${'main.profile_complex'.tr().toUpperCase()} · 64',
+    OutputProfile.legacy     => '${'main.profile_legacy'.tr().toUpperCase()} · 8',
   };
 
   /// Abre Vault (bienvenida o lista, según corresponda) y, si el usuario
@@ -442,31 +409,14 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     await Future.delayed(const Duration(milliseconds: 300));
     if (mounted) setState(() => _entranceEpoch++);
   }
-
-  void _showLanguageSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppTheme.inkSurface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => _LanguageSheet(
-        current:  context.locale,
-        onSelect: (locale) async {
-          await context.setLocale(locale);
-          if (mounted) Navigator.pop(context);
-        },
-      ),
-    );
-  }
 }
 
 // ─── Output field with self-managed visibility ────────────────────────────────
 
 class _OutputField extends StatefulWidget {
-  const _OutputField({required this.controller});
+  const _OutputField({required this.controller, required this.onCopy});
   final TextEditingController controller;
+  final Future<void> Function() onCopy;
   @override
   State<_OutputField> createState() => _OutputFieldState();
 }
@@ -483,7 +433,9 @@ class _OutputFieldState extends State<_OutputField> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.controller.text));
+    await widget.onCopy();
+    if (!mounted) return;
+    kfLightHaptic();
     setState(() => _copied = true);
     _copyTimer?.cancel();
     _copyTimer = Timer(const Duration(seconds: 2), () {
@@ -491,127 +443,145 @@ class _OutputFieldState extends State<_OutputField> {
     });
   }
 
-  /// Divide la contraseña en bloques de 4 caracteres separados por espacio.
-  /// Oculta cada caracter con • si no es visible.
-  List<String> _buildBlocks(String password) {
-    final blocks = <String>[];
-    for (int i = 0; i < password.length; i += 4) {
-      final end = (i + 4).clamp(0, password.length);
-      blocks.add(password.substring(i, end));
-    }
-    return blocks;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final actionStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      textStyle: const TextStyle(
+          fontFamily: AppTheme.fontDisplay, fontSize: 13, fontWeight: FontWeight.w500),
+      iconSize: 16,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Un solo AnimatedSwitcher para todos los bloques (antes uno por bloque)
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: child),
+          // Alineado al inicio: el Stack por defecto centraba el Wrap
+          layoutBuilder: (current, previous) => Stack(
+            alignment: AlignmentDirectional.topStart,
+            children: [...previous, if (current != null) current],
+          ),
+          child: PasswordBlocks(
+            key: ValueKey(_visible),
+            password: widget.controller.text,
+            visible:  _visible,
+          ),
+        ),
+
+        // ── Pie + acciones ─────────────────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              TextButton.icon(
+                style: actionStyle,
+                onPressed: () => setState(() => _visible = !_visible),
+                icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                label: Text(_visible ? 'main.hide'.tr() : 'main.show'.tr()),
+              ),
+              TextButton.icon(
+                style: actionStyle.copyWith(
+                  foregroundColor: _copied ? WidgetStatePropertyAll(c.accentGreen) : null,
+                ),
+                onPressed: _copy,
+                icon: Icon(_copied ? Icons.check_rounded : Icons.copy_outlined),
+                label: Text(_copied ? 'main.copied'.tr() : 'main.copy'.tr()),
+              ),
+            ]),
+            // Aviso en su propia fila: junto a los botones no cabía a 320 dp
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                Icon(Icons.timer_outlined, size: 14, color: c.inkMid),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'main.clipboard_clear'.tr(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontDisplay, fontSize: 12,
+                      letterSpacing: 0.1, height: 1.4, color: c.inkMid),
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ],
+    );
   }
+}
+
+// ─── Contraseña agrupada ──────────────────────────────────────────────────────
+
+/// Grupos de 4 caracteres para mostrar la contraseña. Solo visual: la
+/// contraseña real y lo que se copia nunca llevan espacios ni separadores.
+List<String> passwordGroups(String password) => [
+  for (var i = 0; i < password.length; i += 4)
+    password.substring(i, (i + 4).clamp(0, password.length)),
+];
+
+/// Colorea por clase: letras en ink, dígitos en pwDigit, el resto en pwSymbol.
+/// Separa de golpe O/0, l/1/I, S/5… sin depender del glifo.
+TextSpan passwordSpan(String text, SenhaColors c) {
+  final spans = <TextSpan>[];
+  final buf = StringBuffer();
+  Color? current;
+  for (final ch in text.split('')) {
+    final u = ch.codeUnitAt(0); // 0-9: 0x30-0x39, A-Z: 0x41-0x5a, a-z: 0x61-0x7a
+    final color = (u >= 0x30 && u <= 0x39)
+        ? c.pwDigit
+        : ((u >= 0x41 && u <= 0x5a) || (u >= 0x61 && u <= 0x7a)) ? c.ink : c.pwSymbol;
+    if (color != current && buf.isNotEmpty) {
+      spans.add(TextSpan(text: buf.toString(), style: TextStyle(color: current)));
+      buf.clear();
+    }
+    current = color;
+    buf.write(ch);
+  }
+  if (buf.isNotEmpty) spans.add(TextSpan(text: buf.toString(), style: TextStyle(color: current)));
+  return TextSpan(children: spans);
+}
+
+/// Bloques de 4 de la contraseña. El hueco entre bloques es espacio del
+/// `Wrap`, no un carácter: no puede colarse al seleccionar o copiar.
+class PasswordBlocks extends StatelessWidget {
+  const PasswordBlocks({super.key, required this.password, required this.visible});
+  final String password;
+  final bool   visible;
 
   @override
   Widget build(BuildContext context) {
-    final password = widget.controller.text;
-    final blocks   = _buildBlocks(password);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color:        AppTheme.inkSurface,
-        borderRadius: BorderRadius.circular(10),
-        border: const Border.fromBorderSide(BorderSide(color: AppTheme.inkBorder)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── Bloques de contraseña ──────────────────────────────────────
-          Wrap(
-            spacing:     10,
-            runSpacing:  8,
-            children: blocks.asMap().entries.map((e) {
-              final text = _visible ? e.value : '•' * e.value.length;
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim, child: child),
-                child: Container(
-                  key: ValueKey('${e.key}_$_visible'),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color:        AppTheme.inkDeep,
-                    borderRadius: BorderRadius.circular(6),
-                    border: const Border.fromBorderSide(
-                        BorderSide(color: AppTheme.inkBorder)),
-                  ),
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                      fontFamily:    AppTheme.fontMono,
-                      fontSize:      15,
-                      color:         AppTheme.scaffoldLight,
-                      letterSpacing: 2.0,
-                      fontWeight:    FontWeight.w700,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+    final c = context.c;
+    final style = TextStyle(
+      fontFamily:    AppTheme.fontMono,
+      fontSize:      17,
+      fontWeight:    FontWeight.w700,
+      letterSpacing: 1.0,
+      height:        1.2,
+      color:         c.inkMid,
+      fontFeatures:  AppTheme.monoFeatures,
+    );
+    return Wrap(
+      spacing:    8,
+      runSpacing: 8,
+      children: [
+        for (final g in passwordGroups(password))
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color:        c.inkDeep,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: visible
+                ? Text.rich(passwordSpan(g, c), style: style)
+                : Text('•' * g.length, style: style),
           ),
-
-          const SizedBox(height: 10),
-
-          // ── Acciones ─────────────────────────────────────────────────
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 16,
-            runSpacing: 6,
-            children: [
-              // Mostrar / ocultar
-              GestureDetector(
-                onTap: () => setState(() => _visible = !_visible),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      size: 15, color: AppTheme.inkMid,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _visible ? 'main.hide'.tr() : 'main.show'.tr(),
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontMono, fontSize: 11,
-                        color: AppTheme.inkMid, letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Copiar
-              GestureDetector(
-                onTap: _copy,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: Row(
-                    key: ValueKey(_copied),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _copied ? Icons.check_rounded : Icons.copy_outlined,
-                        size: 15,
-                        color: _copied ? AppTheme.accentGreen : AppTheme.inkMid,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        _copied ? 'main.copied'.tr() : 'main.copy'.tr(),
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontMono, fontSize: 11,
-                          color: _copied ? AppTheme.accentGreen : AppTheme.inkMid,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -641,12 +611,21 @@ class _ProfileSelector extends StatelessWidget {
   }
 }
 
-// ─── Language sheet ───────────────────────────────────────────────────────────
+// ─── Preferencias: tema + idioma ──────────────────────────────────────────────
 
-class _LanguageSheet extends StatelessWidget {
-  const _LanguageSheet({required this.current, required this.onSelect});
-  final Locale current;
-  final void Function(Locale) onSelect;
+/// Sheet de preferencias. Elegir tema o idioma NO lo cierra: se ve el cambio
+/// en vivo y se cierra con la manija o con atrás.
+void showPreferencesSheet(BuildContext context) {
+  showSenhaSheet<void>(
+    context,
+    initialSize: 0.75,
+    builder: (ctx, scroll) => _PreferencesSheet(scroll: scroll),
+  );
+}
+
+class _PreferencesSheet extends StatelessWidget {
+  const _PreferencesSheet({required this.scroll});
+  final ScrollController scroll;
 
   static const _langs = [
     (emoji: '🇪🇸', name: 'Español',   locale: Locale('es')),
@@ -660,46 +639,180 @@ class _LanguageSheet extends StatelessWidget {
     (emoji: '🇧🇩', name: 'বাংলা',       locale: Locale('bn')),
     (emoji: '🇯🇵', name: '日本語',      locale: Locale('ja')),
     (emoji: '🇰🇷', name: '한국어',      locale: Locale('ko')),
+    (emoji: '🇩🇪', name: 'Deutsch',   locale: Locale('de')),
+    (emoji: '🇮🇹', name: 'Italiano',  locale: Locale('it')),
+    (emoji: '🇹🇷', name: 'Türkçe',    locale: Locale('tr')),
+    (emoji: '🇮🇩', name: 'Bahasa Indonesia', locale: Locale('id')),
+    (emoji: '🇻🇳', name: 'Tiếng Việt', locale: Locale('vi')),
+    (emoji: '🇵🇱', name: 'Polski',    locale: Locale('pl')),
+    (emoji: '🇺🇦', name: 'Українська', locale: Locale('uk')),
+    (emoji: '🇳🇱', name: 'Nederlands', locale: Locale('nl')),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final current = context.locale; // dependencia: se reconstruye al cambiar idioma
     return Center(
       child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-      child: SingleChildScrollView(child: Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(
-                color: AppTheme.inkBorder,
-                borderRadius: BorderRadius.circular(2),
+        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+        child: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          children: [
+            KfSectionLabel('theme.title'.tr()),
+            ValueListenableBuilder<AppThemeId>(
+              valueListenable: AppTheme.current,
+              builder: (_, selected, __) => SizedBox(
+                height: 128,
+                child: Row(children: [
+                  for (final id in AppThemeId.values) ...[
+                    if (id != AppThemeId.values.first) const SizedBox(width: 8),
+                    Expanded(child: _ThemeCard(id: id, selected: id == selected)),
+                  ],
+                ]),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text('intro.select_language'.tr(),
-              style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          ..._langs.map((l) => Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: KfLanguageTile(
-              emoji: l.emoji, name: l.name,
-              code: l.locale.languageCode,
-              isSelected: current == l.locale,
-              onTap: () => onSelect(l.locale),
-            ),
-          )),
+            const SizedBox(height: 24),
+            KfSectionLabel('intro.select_language'.tr()),
+            for (final l in _langs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: KfLanguageTile(
+                  emoji: l.emoji, name: l.name,
+                  code: l.locale.languageCode,
+                  isSelected: current == l.locale,
+                  onTap: () => context.setLocale(l.locale),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Muestra de un tema: el marco usa el tema activo (c) y la miniatura el
+/// tema representado (t).
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({required this.id, required this.selected});
+  final AppThemeId id;
+  final bool       selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final t = id.palette.colors;
+    final miniature = Container(
+      padding: const EdgeInsets.fromLTRB(7, 6, 7, 7),
+      decoration: BoxDecoration(
+        color:        t.scaffold,
+        borderRadius: BorderRadius.circular(9),
+        border:       Border.all(color: t.inkBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Senha', style: TextStyle(
+              fontFamily: AppTheme.fontBrand, fontWeight: FontWeight.w700,
+              fontSize: 8.5, color: t.ink)),
           const SizedBox(height: 4),
+          Container(
+            height: 36,
+            width: double.infinity,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color:        t.inkSurface,
+              borderRadius: BorderRadius.circular(6),
+              border:       Border.all(color: t.inkBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FractionallySizedBox(
+                  widthFactor: 0.5,
+                  child: Container(height: 4, decoration: BoxDecoration(
+                      color: t.ink, borderRadius: BorderRadius.circular(2))),
+                ),
+                const SizedBox(height: 5),
+                Text.rich(passwordSpan('k7#Q', t),
+                    maxLines: 1, softWrap: false, overflow: TextOverflow.clip,
+                    style: const TextStyle(
+                    fontFamily: AppTheme.fontMono, fontWeight: FontWeight.w700,
+                    fontSize: 8, height: 1)),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Container(
+            height: 16,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color:        t.accentAmber,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Container(width: 20, height: 2, color: t.onAccent),
+          ),
         ],
       ),
-      )),
+    );
+
+    return Semantics(
+      button: true, selected: selected, label: id.label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          kfLightHaptic();
+          AppTheme.select(id); // MaterialApp anima el cambio (SenhaColors.lerp)
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding:  const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color:        selected ? c.inkDeep : c.inkSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? c.accentAmber : c.inkBorder,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              // La miniatura ocupa el alto que deja el pie (~90 en la fila de
+              // 128): con alto fijo, el borde de 2 del seleccionado desbordaba
+              Expanded(child: Stack(
+                clipBehavior: Clip.none,
+                fit: StackFit.expand,
+                children: [
+                  miniature,
+                  if (selected)
+                    Positioned(
+                      top: -2, right: -2,
+                      child: Container(
+                        width: 18, height: 18,
+                        decoration: BoxDecoration(
+                          color: c.accentAmber,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.inkDeep, width: 2),
+                        ),
+                        child: Icon(Icons.check_rounded, size: 12, color: c.onAccent),
+                      ),
+                    ),
+                ],
+              )),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(
+                  child: Text(id.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontFamily: AppTheme.fontDisplay, fontSize: 13,
+                          fontWeight: FontWeight.w600, color: c.ink)),
+                ),
+                Icon(id.palette.brightness == Brightness.dark
+                        ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                    size: 12, color: c.inkMid),
+              ]),
+            ],
+          ),
+        ),
       ),
     );
   }

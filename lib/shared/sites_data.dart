@@ -121,6 +121,11 @@ const kKnownSites = [
   'jsonlint', 'jsoneditoronline', 'jwt-io', 'cyberchef', 'virustotal', 'shodan',
   'exploit-db', 'hackthebox', 'tryhackme', 'portswigger', 'owasp',
 
+  // ─── MARCAS Y SERVICIOS QUE FALTABAN ─────────────────────────────────────
+  'microsoft', 'live', 'office', 'samsung', 'xiaomi', 'huawei', 'motorola', 'oppo',
+  'lenovo', 'dell', 'hp', 'asus', 'acer', 'capcut', 'youtubemusic', 'colab',
+  'blogger', 'kofi', 'buymeacoffee', 'didi', 'ifood', 'copa', 'afip', 'genshin',
+
   // ─── AMPLIACIÓN ───────────────────────────────────────────────────────────
   ...kExtraSites,
 ];

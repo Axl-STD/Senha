@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'pbkdf2_sha256.dart';
 
 /// Output profile for password generation.
 enum OutputProfile {
@@ -65,7 +67,7 @@ final class CryptoEngine {
     final secretStr = _encodeFields([masterPassword, pin]);
     final saltStr    = _encodeFields([normalizedSite, normalizedEmail, 'v$version']);
 
-    // Run PBKDF2 on a background isolate (cryptography lib handles this)
+    // PBKDF2 fuera del hilo de UI (isolates en nativo, WebCrypto en web)
     final rawHash = await _pbkdf2(
       secret: secretStr,
       salt: saltStr,
@@ -119,6 +121,18 @@ final class CryptoEngine {
     required String secret,
     required String salt,
   }) async {
+    // Nativo: implementación propia optimizada, un isolate por bloque de
+    // salida. Produce exactamente los mismos bytes (ver crypto_golden_test).
+    if (!kIsWeb) {
+      return pbkdf2HmacSha256Parallel(
+        utf8.encode(secret),
+        utf8.encode(salt),
+        _kIterations,
+        _kKeyLength,
+      );
+    }
+
+    // Web: package:cryptography usa WebCrypto (nativo del navegador)
     final algorithm = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: _kIterations,

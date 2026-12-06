@@ -13,13 +13,10 @@ class VaultHelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldDark,
+      backgroundColor: context.c.scaffold,
       appBar: AppBar(
-        backgroundColor: AppTheme.scaffoldDark,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.inkMid, size: 18),
+          icon: Icon(Icons.arrow_back_ios_rounded, color: context.c.inkMid, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text('vault.help_page_title'.tr(),
@@ -36,30 +33,31 @@ class VaultHelpScreen extends StatelessWidget {
                 delay: const Duration(milliseconds: 80), dy: 40,
                 child: Center(
                   child: Image.asset('assets/icons/vault.png', width: 48, height: 48,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.enhanced_encryption_rounded, color: AppTheme.accentAmber, size: 48)),
+                      color: context.c.ink, // logo blanco teñido con la tinta
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.enhanced_encryption_rounded, color: context.c.ink, size: 48)),
                 ),
               ),
               const SizedBox(height: 20),
               KfEntrance(delay: const Duration(milliseconds: 160), dy: 50,
                 child: _VaultHelpSection(
-                  icon: Icons.auto_awesome_rounded, iconColor: AppTheme.accentAmber,
+                  icon: Icons.auto_awesome_rounded, iconColor: context.c.accentAmber,
                   title: 'vault.help_what_title'.tr(), body: 'vault.help_what_body'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 240), dy: 50,
                 child: _VaultHelpSection(
-                  icon: Icons.save_outlined, iconColor: AppTheme.accentAmber,
+                  icon: Icons.save_outlined, iconColor: context.c.accentAmber,
                   title: 'vault.help_storage_title'.tr(), body: 'vault.help_storage_body'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 320), dy: 50,
                 child: _VaultHelpSection(
-                  icon: Icons.badge_outlined, iconColor: AppTheme.accentGreen,
+                  icon: Icons.badge_outlined, iconColor: context.c.accentGreen,
                   title: 'vault.help_witness_title'.tr(), body: 'vault.help_witness_body'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 400), dy: 50,
                 child: _VaultHelpSection(
-                  icon: Icons.sync_alt_rounded, iconColor: AppTheme.accentAmber,
+                  icon: Icons.sync_alt_rounded, iconColor: context.c.accentAmber,
                   title: 'vault.help_sync_title'.tr(), body: 'vault.help_sync_body'.tr())),
               KfEntrance(delay: const Duration(milliseconds: 480), dy: 50,
                 child: _VaultHelpSection(
-                  icon: Icons.import_export_rounded, iconColor: AppTheme.accentGreen,
+                  icon: Icons.import_export_rounded, iconColor: context.c.accentGreen,
                   title: 'vault.help_export_title'.tr(), body: 'vault.help_export_body'.tr())),
               const SizedBox(height: 8),
               KfEntrance(
@@ -68,19 +66,19 @@ class VaultHelpScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: const Border.fromBorderSide(BorderSide(color: AppTheme.inkBorder)),
-                    color: AppTheme.inkSurface,
+                    border: Border.fromBorderSide(BorderSide(color: context.c.inkBorder)),
+                    color: context.c.inkSurface,
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline_rounded, color: AppTheme.inkMid, size: 18),
+                      Icon(Icons.info_outline_rounded, color: context.c.inkMid, size: 18),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'vault.help_optional_note'.tr(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontMono, fontSize: 11,
-                            color: AppTheme.inkLight, height: 1.6,
+                            color: context.c.inkLight, height: 1.6,
                           ),
                         ),
                       ),
@@ -115,13 +113,13 @@ class _VaultHelpSection extends StatelessWidget {
           Row(children: [
             Icon(icon, color: iconColor, size: 18),
             const SizedBox(width: 10),
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontFamily: AppTheme.fontDisplay, color: AppTheme.scaffoldLight, fontWeight: FontWeight.w500, fontSize: 14)),
+            // Título de tarjeta: titleMedium (G 15 w600) en ink
+            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
           ]),
           const SizedBox(height: 10),
-          Text(body, style: const TextStyle(
+          Text(body, style: TextStyle(
             fontFamily: AppTheme.fontDisplay, fontSize: 14,
-            fontWeight: FontWeight.w400, color: AppTheme.inkLight, height: 1.6)),
+            fontWeight: FontWeight.w400, color: context.c.inkLight, height: 1.6)),
         ]),
       ),
     );

@@ -34,7 +34,7 @@
     "profile_legacy": "Legacy",
     "generating": "Calculating...",
     "help_tooltip": "How it works",
-    "language_tooltip": "Change language",
+    "preferences_tooltip": "Preferences",
     "fill_all_fields": "Fill all fields to generate",
     "pin_hint": "Minimum 4 digits",
     "credentials": "Credentials",
@@ -43,7 +43,9 @@
     "site_hint": "google, github, netflix...",
     "site_no_url": "No .com, http or www — just the name",
     "site_search_hint": "Search site...",
-    "site_search_footer": "Use the search bar to find the site you need",
+    "site_popular": "Popular",
+    "site_all": "All sites",
+    "site_use_typed": "Use “{}”",
     "app_title": "Senha",
     "version": "Version"
   },
@@ -76,6 +78,7 @@
     "back": "Back"
   },
   "vault": {
+    "unreadable": "Couldn't read the Vault on this device. Nothing was deleted.",
     "tooltip": "Vault",
     "title": "Vault",
     "welcome_description": "Vault is a Senha extension that lets you group and save quick access points with the context of any password you need to generate.",
@@ -100,6 +103,7 @@
     "export_success": "Vault exported successfully",
     "import_success": "Contexts imported",
     "import_error": "Couldn't import the file",
+    "import_local_unreadable": "Couldn't read the Vault on this device. Nothing was imported so it isn't overwritten.",
     "help_page_title": "How Vault Works",
     "help_what_title": "What is Vault?",
     "help_what_body": "Vault is an optional Senha extension. It doesn't calculate passwords or replace Senha's formula — it just saves shortcuts (site, username and version) so you don't have to retype them every time.",
@@ -113,6 +117,25 @@
     "help_export_body": "You can export your contexts as an encrypted file (.senhavault) that only Senha can read, to back them up or move them to another device, and import it back whenever you need to.",
     "help_optional_note": "Remember: Vault is entirely optional. You can use Senha without ever turning it on. If you do use Vault, we recommend using an app lock manager to protect Senha.",
     "export_error": "Couldn't export the file",
-    "export_empty": "There are no contexts to export. Add at least one."
+    "export_empty": "There are no contexts to export. Add at least one.",
+    "cancel": "Cancel",
+    "import_title": "Import Vault",
+    "import_files": "Files",
+    "import_new": "New",
+    "import_updated": "Updated",
+    "import_unchanged": "Unchanged",
+    "import_failed": "Couldn't read: {files}",
+    "import_merge": "Merge",
+    "import_merge_hint": "Recommended. Adds what's new and keeps the most recent version of each context. Nothing is deleted.",
+    "import_replace": "Replace all",
+    "import_replace_hint": "Deletes the contexts on this device and keeps only the imported ones.",
+    "import_replace_disabled": "To replace, every file must be readable. Remove the ones that failed or use Merge.",
+    "import_replace_confirm_title": "Replace the entire Vault?",
+    "import_replace_confirm_body": "All contexts saved on this device ({count}) will be deleted and replaced with the imported ones ({incoming}). This can't be undone.",
+    "import_merged_result": "Merge complete · New: {added} · Updated: {updated}",
+    "import_replaced_result": "Vault replaced · Contexts: {count}"
+  },
+  "theme": {
+    "title": "Theme"
   }
 }

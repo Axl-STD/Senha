@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'vault_models.dart';
 import 'vault_storage.dart';
 
 /// Archivo de Vault inválido, corrupto o no generado por Senha.
@@ -118,7 +119,9 @@ final class VaultExportService {
       path = await FilePicker.platform.saveFile(
         dialogTitle: 'Vault',
         fileName: fileName,
-        bytes: bytes, // Android/iOS/Web escriben con esto
+        // Android/iOS/Web escriben con esto; en escritorio escribimos nosotros
+        // (en macOS pasarlos acaba guardando dentro del sandbox)
+        bytes: (kIsWeb || _isMobile) ? bytes : null,
         type: FileType.any,
       );
     } catch (_) {
@@ -149,21 +152,48 @@ final class VaultExportService {
 
   // ─── Importar ──────────────────────────────────────────────────────────
 
-  /// Devuelve cuántos contextos traía el archivo, o `null` si se canceló.
-  static Future<int?> import() async {
+  /// Elige uno o varios archivos y los descifra (no toca el Vault local).
+  /// Si un archivo falla se anota su nombre y se sigue con los demás. Los
+  /// contextos de todos los archivos se unen entre sí con la misma regla
+  /// que [VaultStorage.mergeContexts]. Devuelve `null` si se canceló.
+  static Future<VaultImportBatch?> pickAndDecrypt() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.any, // filtrar por extensión falla en Android (MIME)
+      allowMultiple: true,
       withData: true,
     );
     if (result == null || result.files.isEmpty) return null;
 
-    final file = result.files.single;
-    Uint8List? bytes = file.bytes;
-    if (bytes == null && !kIsWeb && file.path != null) {
-      bytes = await File(file.path!).readAsBytes();
+    var contexts = <VaultContext>[];
+    var okCount  = 0;
+    final failed = <String>[];
+    for (final file in result.files) {
+      try {
+        Uint8List? bytes = file.bytes;
+        if (bytes == null && !kIsWeb && file.path != null) {
+          bytes = await File(file.path!).readAsBytes();
+        }
+        if (bytes == null) throw const VaultFileException('No se pudo leer el archivo');
+        final incoming = VaultStorage.parseExport(await decrypt(bytes));
+        contexts = VaultStorage.mergeContexts(contexts, incoming).contexts;
+        okCount++;
+      } catch (_) {
+        failed.add(file.name);
+      }
     }
-    if (bytes == null) throw const VaultFileException('No se pudo leer el archivo');
-
-    return VaultStorage.importJson(await decrypt(bytes));
+    return VaultImportBatch(fileCount: okCount, contexts: contexts, failedFiles: failed);
   }
+}
+
+/// Archivos de Vault elegidos y descifrados, pendientes de aplicar.
+final class VaultImportBatch {
+  const VaultImportBatch({
+    required this.fileCount,
+    required this.contexts,
+    required this.failedFiles,
+  });
+
+  final int fileCount;               // archivos leídos correctamente
+  final List<VaultContext> contexts; // ya unidos entre sí
+  final List<String> failedFiles;    // nombres de los que no se pudieron leer
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'app_theme.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/intro/intro_screen.dart';
 import '../features/tutorial/tutorial_screen.dart';
@@ -76,7 +77,7 @@ abstract final class AppRouter {
       pageBuilder: (_, __, ___) => child,
       transitionDuration: const Duration(milliseconds: 300),
       reverseTransitionDuration: const Duration(milliseconds: 650),
-      transitionsBuilder: (_, animation, __, child) {
+      transitionsBuilder: (context, animation, __, child) {
         return AnimatedBuilder(
           animation: animation,
           builder: (_, __) {
@@ -91,7 +92,7 @@ abstract final class AppRouter {
             return Stack(
               fit: StackFit.expand,
               children: [
-                Opacity(opacity: cover, child: const ColoredBox(color: Colors.black)),
+                Opacity(opacity: cover, child: ColoredBox(color: context.c.scaffold)),
                 Opacity(opacity: content, child: child),
               ],
             );

@@ -6,6 +6,30 @@
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>es</string>
+			<string>en</string>
+			<string>ru</string>
+			<string>pt</string>
+			<string>zh</string>
+			<string>hi</string>
+			<string>fr</string>
+			<string>ar</string>
+			<string>bn</string>
+			<string>ja</string>
+			<string>ko</string>
+			<string>de</string>
+			<string>it</string>
+			<string>tr</string>
+			<string>id</string>
+			<string>vi</string>
+			<string>pl</string>
+			<string>uk</string>
+			<string>nl</string>
+		</array>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Senha no accede a tus fotos; solo usa el selector de archivos para importar o exportar tu Vault.</string>
 		<key>CFBundleDisplayName</key>
 		<string>Senha</string>
 		<key>CFBundleExecutable</key>
